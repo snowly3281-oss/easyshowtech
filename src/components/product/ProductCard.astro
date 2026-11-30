@@ -5,6 +5,7 @@ import { ui, uiFormat } from '../../i18n/ui'
 import { formatPrice, getPricePresentation } from '../../lib/price'
 import { productDetailPath } from '../../lib/productRoutes'
 import MediaBox from './MediaBox.astro'
+import {stegaClean} from '@sanity/client/stega'
 
 interface Props {
   product: ProductCardData
@@ -17,6 +18,8 @@ const price = getPricePresentation(settings, product)
 const priceText = formatPrice(price)
 const productTitle = product.title ?? 'Product'
 const variants = (product.variants ?? []).filter(Boolean)
+const isCustomCanopy = stegaClean(product.productCategorySlug) === 'custom-canopy-tents'
+const isMiniDemonstrationFrame = stegaClean(product.sku) === 'ES-041'
 const availableSizes = [...new Set(variants.map((variant) => {
   const label = variant.sizeLabel || variant.attributes?.size
   if (label) return label
@@ -53,11 +56,19 @@ const addedLabel = uiFormat(locale, 'addedProductToRfq', {
   >
     <div class:list={[
       'card__media',
+      isCustomCanopy && 'card__media--custom-canopy',
       product.sku === 'ES-ATF-002' && 'card__media--atf-002',
       product.sku === 'ES-ATF-003' && 'card__media--atf-003',
       product.sku === 'ES-ATF-006' && 'card__media--atf-006',
     ]}>
-      <MediaBox source={product.mainImage} alt={product.title} ratio="1 / 1" width={560} />
+      <MediaBox
+        source={product.mainImage}
+        alt={product.title}
+        ratio="1 / 1"
+        width={560}
+        objectFit={isCustomCanopy || isMiniDemonstrationFrame ? 'contain' : 'cover'}
+        background={isCustomCanopy || isMiniDemonstrationFrame ? '#F5F5F7' : undefined}
+      />
     </div>
     <div class="card__body">
       {product.sku && <p class="card__sku nums">{product.sku}</p>}
@@ -71,7 +82,7 @@ const addedLabel = uiFormat(locale, 'addedProductToRfq', {
           </span>
         )
       }
-      {availableSizes.length > 0 && (
+      {!isCustomCanopy && availableSizes.length > 0 && (
         <p class="card__sizes"><span>{ui(locale, 'availableSizes')}:</span> {availableSizes.slice(0, 4).join(' / ')}{availableSizes.length > 4 ? ' …' : ''}</p>
       )}
       <div class="card__foot">
@@ -132,6 +143,9 @@ const addedLabel = uiFormat(locale, 'addedProductToRfq', {
   .card__media :global(img) {
     width: 100%;
     height: 100%;
+  }
+  .card__media--custom-canopy {
+    background: #f5f5f7;
   }
   .card__media--atf-002 :global(img) {
     transform: scale(1.06);

@@ -15,6 +15,7 @@ interface Props {
   ratio?: string
   /** "cover" (default) crops to fill the box; "contain" shows the full image. */
   objectFit?: 'cover' | 'contain'
+  background?: string
   class?: string
   /** Local/static image URL to use when the Sanity asset is missing. */
   fallback?: string
@@ -27,6 +28,7 @@ const {
   height,
   ratio = '4 / 3',
   objectFit = 'cover',
+  background,
   class: className,
   fallback,
 } = Astro.props
@@ -61,7 +63,7 @@ const src = url ?? fallback ?? null
       height={intrinsicHeight}
       loading="lazy"
       decoding="async"
-      style={`aspect-ratio:${ratio};object-fit:${objectFit}`}
+      style={`aspect-ratio:${ratio};object-fit:${objectFit}${background ? `;background:${background}` : ''}`}
     />
   ) : (
     <div class:list={['media media--ph', className]} role="img" aria-label={alt ?? 'Photography coming soon'} style={`aspect-ratio:${ratio}`} />
