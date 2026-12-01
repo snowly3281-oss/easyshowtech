@@ -4,6 +4,7 @@ import ProductHeader from '../../components/product/ProductHeader.astro'
 import AtAGlance from '../../components/product/AtAGlance.astro'
 import MaterialsSection from '../../components/product/MaterialsSection.astro'
 import Datasheet from '../../components/product/Datasheet.astro'
+import PopUpFrameGridGuide from '../../components/product/PopUpFrameGridGuide.astro'
 import WholesaleOem from '../../components/product/WholesaleOem.astro'
 import RelatedProducts from '../../components/product/RelatedProducts.astro'
 import QuoteBand from '../../components/product/QuoteBand.astro'
@@ -149,6 +150,7 @@ const categoryCanonical = product?.productCategorySlug
         <>
           <ProductHeader product={product} settings={settings} locale={locale} />
           <AtAGlance product={product} locale={locale} />
+          {locale === 'en' && (product._id === 'product.es-pwf-001' || product._id === 'product.es-pwf-002') && <PopUpFrameGridGuide />}
           {!materialsInTechnicalSpecs && <MaterialsSection materials={product.materials} locale={locale} />}
           <Datasheet product={product} locale={locale} showMaterials={!materialsInTechnicalSpecs} />
           <WholesaleOem terms={product.oemTerms} locale={locale} />
