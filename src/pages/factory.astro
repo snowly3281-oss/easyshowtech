@@ -1,20 +1,16 @@
 ---
 /**
- * Factory — bespoke page layout with its operator-facing page header, SEO and
- * optional supporting sections managed in Sanity.
- * Dark hero + auditable address + build process + QC gates + OEM CTA + founders
- * + visit band. Capacity/team figures render only after editorial confirmation.
+ * Factory visitor and procurement information. Supporting blocks and confirmed
+ * figures are managed in Sanity. Unverified stage and QC cards are not rendered.
  */
 import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "../components/Icon.astro";
 import PageBuilder from "../components/blocks/PageBuilder.astro";
 import {getConfirmedValue, getSitePage} from "../sanity/pages";
-import {urlFor} from "../sanity/image";
 import {getSiteSettings} from "../sanity/settings";
 import type {SolutionBlock} from "../sanity/content";
 import {localizedPath, resolveLocale} from "../i18n/config";
 import {staticUi} from "../i18n/static";
-import type {SanityImageSource} from "@sanity/image-url";
 
 const locale = resolveLocale(
   Astro.props.locale,
@@ -25,16 +21,81 @@ const [page, siteSettings] = await Promise.all([
   getSitePage("factory", locale),
   getSiteSettings(),
 ]);
-const eyebrow = page?.hero?.eyebrow || t("Our factory · Suzhou");
-const pageTitle =
-  page?.hero?.heading || page?.title || t("Built, not sourced. In one building.");
-const pageIntro =
-  page?.hero?.subheading ||
-  page?.introduction ||
-  t("Most “Display manufacturers” are trading companies sourcing from third-party workshops. We are the workshop — and you're welcome to come see it.");
+const localizedFactoryCopy = {
+  "en": {
+    "title": "Custom Display Projects at EasyShow",
+    "intro": "Planning branded tents, backdrops, flags or display stands? Tell us what you need to make, where it will be used and when you need it.",
+    "visitLocation": "Arrange a visit in Suzhou",
+    "location": "Contact us before traveling so we can confirm the visit location, availability and what you can see during the tour.",
+    "processTitle": "What to confirm before production",
+    "process": "Share your artwork, dimensions, quantities and intended use. These details guide the review of printed graphics, hardware compatibility, assembly and packing for your order.",
+    "qualityTitle": "Quality requirements for your order",
+    "quality": "Tell us if your project needs a sample, specific inspection criteria or compliance documents. Ask which checks and records can be included for the configuration you order.",
+    "oemTitle": "Planning an OEM display project?",
+    "oem": "Discuss artwork, product options, quantities and packaging with the EasyShow team before production.",
+    "team": "Meet the team and discuss which display products, graphics and hardware suit your project.",
+    "visit": "Contact us to arrange a visit and confirm what you would like to review in person."
+  },
+  "es": {
+    "title": "Proyectos de expositores personalizados en EasyShow",
+    "intro": "¿Necesitas carpas de marca, fondos, banderas o soportes de exposición? Cuéntanos qué quieres fabricar, dónde lo usarás y cuándo lo necesitas.",
+    "visitLocation": "Organiza una visita en Suzhou",
+    "location": "Ponte en contacto con nosotros antes de viajar para confirmar el lugar, la disponibilidad y lo que podrás ver durante la visita.",
+    "processTitle": "Qué confirmar antes de la producción",
+    "process": "Envíanos el diseño gráfico, las medidas, las cantidades y el uso previsto. Estos datos ayudan a revisar la impresión, la compatibilidad de los componentes, el montaje y el embalaje de tu pedido.",
+    "qualityTitle": "Requisitos de calidad de tu pedido",
+    "quality": "Indícanos si tu proyecto requiere una muestra, criterios de inspección específicos o documentos de conformidad. Consulta qué controles y registros se pueden incluir para la configuración solicitada.",
+    "oemTitle": "¿Estás preparando un proyecto OEM de expositores?",
+    "oem": "Consulta con el equipo de EasyShow los diseños, las opciones de producto, las cantidades y el embalaje antes de la producción.",
+    "team": "Conoce al equipo y consulta qué expositores, gráficos y componentes se ajustan a tu proyecto.",
+    "visit": "Contáctanos para organizar la visita y confirmar qué te gustaría revisar en persona."
+  },
+  "fr": {
+    "title": "Projets de PLV personnalisée chez EasyShow",
+    "intro": "Vous prévoyez des tentes publicitaires, des fonds, des drapeaux ou des supports d’exposition ? Indiquez-nous ce que vous souhaitez produire, où vous l’utiliserez et pour quelle date.",
+    "visitLocation": "Organisez une visite à Suzhou",
+    "location": "Contactez-nous avant de vous déplacer afin de confirmer le lieu, les disponibilités et ce que vous pourrez voir lors de la visite.",
+    "processTitle": "Les points à valider avant la production",
+    "process": "Transmettez-nous vos fichiers graphiques, les dimensions, les quantités et l’usage prévu. Ces éléments permettent d’examiner l’impression, la compatibilité des structures, le montage et l’emballage de votre commande.",
+    "qualityTitle": "Les exigences qualité de votre commande",
+    "quality": "Indiquez-nous si votre projet nécessite un échantillon, des critères de contrôle précis ou des documents de conformité. Demandez quels contrôles et justificatifs peuvent être prévus pour la configuration commandée.",
+    "oemTitle": "Un projet OEM de supports d’exposition ?",
+    "oem": "Échangez avec l’équipe EasyShow sur les visuels, les options de produit, les quantités et l’emballage avant la production.",
+    "team": "Rencontrez l’équipe et échangez sur les supports d’exposition, les visuels et les structures adaptés à votre projet.",
+    "visit": "Contactez-nous pour organiser une visite et préciser ce que vous souhaitez examiner sur place."
+  },
+  "de": {
+    "title": "Individuelle Displayprojekte bei EasyShow",
+    "intro": "Sie planen bedruckte Zelte, Rückwände, Fahnen oder Displayständer? Teilen Sie uns mit, was Sie benötigen, wo es eingesetzt wird und wann Sie es brauchen.",
+    "visitLocation": "Einen Besuch in Suzhou vereinbaren",
+    "location": "Kontaktieren Sie uns vor der Anreise, damit wir Ort, Verfügbarkeit und den Ablauf des Besuchs bestätigen können.",
+    "processTitle": "Was vor der Produktion zu klären ist",
+    "process": "Senden Sie uns Ihre Druckdaten, Maße, Stückzahlen und den vorgesehenen Einsatzbereich. Diese Angaben helfen, Druck, Kompatibilität der Gestelle, Montage und Verpackung Ihrer Bestellung abzustimmen.",
+    "qualityTitle": "Qualitätsanforderungen für Ihre Bestellung",
+    "quality": "Teilen Sie uns mit, ob Sie ein Muster, bestimmte Prüfkriterien oder Konformitätsunterlagen benötigen. Fragen Sie, welche Kontrollen und Nachweise für die bestellte Ausführung möglich sind.",
+    "oemTitle": "Planen Sie ein OEM-Displayprojekt?",
+    "oem": "Besprechen Sie Druckdaten, Produktoptionen, Stückzahlen und Verpackung vor der Produktion mit dem EasyShow-Team.",
+    "team": "Lernen Sie das Team kennen und besprechen Sie, welche Displays, Druckgrafiken und Gestelle zu Ihrem Projekt passen.",
+    "visit": "Kontaktieren Sie uns, um einen Besuch zu vereinbaren und zu klären, was Sie sich vor Ort ansehen möchten."
+  },
+  "it": {
+    "title": "Progetti di espositori personalizzati con EasyShow",
+    "intro": "Hai in programma gazebo personalizzati, fondali, bandiere o supporti espositivi? Dicci cosa ti serve, dove lo userai ed entro quando.",
+    "visitLocation": "Organizza una visita a Suzhou",
+    "location": "Contattaci prima di partire per confermare il luogo, la disponibilità e cosa potrai vedere durante la visita.",
+    "processTitle": "Cosa confermare prima della produzione",
+    "process": "Inviaci i file grafici, le misure, le quantità e l’uso previsto. Queste informazioni aiutano a valutare la stampa, la compatibilità delle strutture, il montaggio e l’imballaggio del tuo ordine.",
+    "qualityTitle": "Requisiti di qualità del tuo ordine",
+    "quality": "Indicaci se il progetto richiede un campione, criteri di controllo specifici o documenti di conformità. Chiedi quali controlli e registrazioni si possono includere per la configurazione ordinata.",
+    "oemTitle": "Hai in mente un progetto OEM per espositori?",
+    "oem": "Parla con il team EasyShow di file grafici, opzioni di prodotto, quantità e imballaggio prima della produzione.",
+    "team": "Incontra il team e scopri quali espositori, grafiche e strutture sono adatti al tuo progetto.",
+    "visit": "Contattaci per organizzare la visita e confermare cosa desideri esaminare di persona."
+  }
+};
+const copy = localizedFactoryCopy[locale] ?? localizedFactoryCopy.en;
+const eyebrow = t("Our factory · Suzhou");
 const pageBlocks = (page?.sections ?? []) as SolutionBlock[];
-const metaTitle = page?.seo?.metaTitle || t("Factory — EasyShow");
-const metaDescription = page?.seo?.metaDescription || pageIntro;
 
 const facts = page?.factoryFacts;
 const heroStats = [
@@ -49,7 +110,6 @@ const heroStats = [
     label: t("Manufacturing steps"),
   },
 ].filter((fact): fact is {value: string; label: string} => Boolean(fact.value));
-const cncTolerance = getConfirmedValue(facts?.cncTolerance);
 const capacityFacts = [
   {
     value: getConfirmedValue(facts?.annualCapacity),
@@ -75,43 +135,6 @@ const primaryCapacity =
 const secondaryCapacity = capacityFacts.filter(
   (fact) => fact !== primaryCapacity,
 );
-
-const fallbackStages = [
-  { n: "01", t: t("Raw hardwood"), d: t("Kiln-dried maple, oak and walnut, graded on arrival."), tag: t("Materials") },
-  {
-    n: "02",
-    t: t("CNC & laser machining"),
-    d: cncTolerance
-      ? t("Frames cut to approved specifications; stated tolerance {tolerance}.").replace("{tolerance}", cncTolerance)
-      : t("Frames cut to the approved production specification."),
-    tag: t("Precision"),
-  },
-  { n: "03", t: t("Mortise-and-tenon joinery"), d: t("Traditional load-bearing joints, glued and clamped."), tag: t("Joinery") },
-  { n: "04", t: t("Sanding & finishing"), d: t("Hand-sanded through five grits; low-VOC seal."), tag: t("Finishing") },
-  { n: "05", t: t("Upholstery"), d: t("High-density foam and covers, fitted in-house."), tag: t("Upholstery") },
-  { n: "06", t: t("Assembly & packaging"), d: t("Final assembly, function test, and export carton."), tag: t("Assembly") },
-];
-type FactoryStageImage = {
-  asset?: SanityImageSource;
-  alt?: string | null;
-};
-const stages =
-  facts?.manufacturingStages?.length
-    ? facts.manufacturingStages.map((stage) => ({
-        n: stage.number || "--",
-        t: stage.title || t("Manufacturing stage"),
-        d: stage.description || "",
-        tag: stage.tag || t("Process"),
-        image: stage.image as FactoryStageImage | undefined,
-      }))
-    : fallbackStages.map((stage) => ({...stage, image: undefined}));
-
-const gates = [
-  { g: t("Gate 01"), t: "IQC", d: t("Incoming material inspection — wood, springs, hardware.") },
-  { g: t("Gate 02"), t: "IPQC", d: t("In-process checks at machining and joinery.") },
-  { g: t("Gate 03"), t: "FQC", d: t("Final assembly inspection and function test.") },
-  { g: t("Gate 04"), t: "OQC", d: t("Outgoing audit before the carton is sealed.") },
-];
 
 const certs = (facts?.certifications ?? [])
   .map((certification) => getConfirmedValue(certification))
@@ -140,16 +163,16 @@ const oemPoints = [
 
 <BaseLayout
   locale={locale}
-  title={metaTitle}
-  description={metaDescription}
+  title={copy.title}
+  description={copy.intro}
 >
   <!-- HERO (dark photo) -->
   <section class="band hero-band">
     <div class="container section">
       <div class="hero-copy">
         <span class="eyebrow">{eyebrow}</span>
-        <h1 class="hero-h">{pageTitle}</h1>
-        <p class="body-l hero-sub">{pageIntro}</p>
+        <h1 class="hero-h">{copy.title}</h1>
+        <p class="body-l hero-sub">{copy.intro}</p>
         <div class="hero-cta">
           <a href="#visit" class="btn btn-coral">{t("Schedule a factory visit")}</a>
         </div>
@@ -171,16 +194,16 @@ const oemPoints = [
   <section class="section">
     <div class="container">
       <span class="eyebrow">{t("Where we are")}</span>
-      <h2 class="sec-h">{t("A real address you can audit.")}</h2>
+      <h2 class="sec-h">{copy.visitLocation}</h2>
       <div class:list={["addr-grid", {single: capacityFacts.length === 0}]}>
         <div class="addr-left">
           <p class="body-l sec-sub">
-            {t("We're in Suzhou, Jiangsu — about 90 minutes from Shanghai. The building is ours: design, machining, joinery, finishing, assembly and QC all happen under one roof. Come walk the floor.")}
+            {copy.location}
           </p>
           <div class="card addr-card">
             <p class="addr-co">{siteSettings.brand}</p>
             <p class="addr">
-              {siteSettings.companyAddress || siteSettings.location}
+              {siteSettings.location}
             </p>
           </div>
         </div>
@@ -212,97 +235,25 @@ const oemPoints = [
     <div class="container">
       <div class="process-head">
         <div class="process-head-l">
-          <span class="eyebrow">{t("How it's made")}</span>
-          <h2 class="process-h">{t("From hardwood to shipped reformer.")}</h2>
+          <span class="eyebrow">{t("Process")}</span>
+          <h2 class="process-h">{copy.processTitle}</h2>
         </div>
         <p class="body-l process-sub">
-          {t("Every reformer travels a fixed sequence of manufacturing stages and quality gates — walk the line, stage by stage.")}
+          {copy.process}
         </p>
-      </div>
-      <div class="process-rail">
-        <div class="process-nav">
-          <button type="button" class="pnav" data-dir="-1" aria-label={t("Previous steps")}><Icon name="chevron-left" size={20} /></button>
-          <button type="button" class="pnav" data-dir="1" aria-label={t("Next steps")}><Icon name="chevron-right" size={20} /></button>
-        </div>
-      </div>
-      <div class="process-scroll" id="processScroll">
-        <div class="process">
-        {stages.map((s) => (
-          <article class="stage">
-            {s.image?.asset ? (
-              <img
-                class="stage-img"
-                src={urlFor(s.image.asset).width(720).height(480).fit("crop").auto("format").url()}
-                alt={s.image.alt || s.t}
-                width="720"
-                height="480"
-                loading="lazy"
-                decoding="async"
-              />
-            ) : (
-              <div class="stage-img ph"><Icon name="image" size={24} /></div>
-            )}
-            <div class="stage-body">
-              <span class="eyebrow">{t("Process")} · {s.n}</span>
-              <h3 class="stage-t">{s.t}</h3>
-              <p class="stage-d">{s.d}</p>
-              <span class="tag">{s.tag}</span>
-            </div>
-          </article>
-        ))}
-        </div>
       </div>
     </div>
   </section>
 
-  <script>
-    function initFactoryProcessScroller() {
-      const track = document.getElementById("processScroll");
-      if (!track || track.dataset.initialized === "true") return;
-      track.dataset.initialized = "true";
-      const btns = Array.from(document.querySelectorAll<HTMLButtonElement>(".pnav"));
-      const step = () => {
-        const c = track.querySelector(".stage");
-        return c ? c.getBoundingClientRect().width + 24 : track.clientWidth * 0.8;
-      };
-      btns.forEach((b) =>
-        b.addEventListener("click", () =>
-          track.scrollBy({ left: Number(b.dataset.dir) * step(), behavior: "smooth" })
-        )
-      );
-      const sync = () => {
-        const max = track.scrollWidth - track.clientWidth - 2;
-        btns.forEach((b) => {
-          b.disabled = Number(b.dataset.dir) > 0 ? track.scrollLeft >= max : track.scrollLeft <= 2;
-        });
-      };
-      track.addEventListener("scroll", sync, { passive: true });
-      window.addEventListener("resize", sync);
-      sync();
-    }
-
-    initFactoryProcessScroller();
-    document.addEventListener("astro:page-load", initFactoryProcessScroller);
-  </script>
-
-  <!-- QC GATES -->
+  <!-- ORDER QUALITY REQUIREMENTS -->
   <section id="quality" class="band section qc scroll-mt-24">
     <div class="container">
       <div class="head">
         <span class="eyebrow">{t("Quality control")}</span>
-        <h2 class="head-h on-dark">{t("Four gates. Every unit inspected.")}</h2>
+        <h2 class="head-h on-dark">{copy.qualityTitle}</h2>
         <p class="body-l head-sub on-dark-sub">
-          {t("A four-stage QC process is applied to every unit. Each gate has a dedicated inspector and a written report you can request.")}
+          {copy.quality}
         </p>
-      </div>
-      <div class="gates">
-        {gates.map((g) => (
-          <article class="gate">
-            <span class="eyebrow">{g.g}</span>
-            <h3 class="gate-t">{g.t}</h3>
-            <p class="gate-d">{g.d}</p>
-          </article>
-        ))}
       </div>
       {certs.length > 0 && (
         <div class="certs">
@@ -321,9 +272,9 @@ const oemPoints = [
     <div class="container">
       <div class="head">
         <span class="eyebrow">{t("OEM services")}</span>
-        <h2 class="head-h on-dark">{t("Want this factory building under your brand?")}</h2>
+        <h2 class="head-h on-dark">{copy.oemTitle}</h2>
         <p class="body-l head-sub on-dark-sub">
-          {t("Private-label the line under your own brand. Your design stays yours — protected operationally, legally and contractually, in writing.")}
+          {copy.oem}
         </p>
       </div>
       {oemPoints.length > 0 && (
@@ -349,7 +300,7 @@ const oemPoints = [
           <span class="eyebrow">{t("The people behind it")}</span>
           <h2 class="sec-h">{t("Team of EasyShow")}</h2>
           <p class="body-l sec-sub">
-            {t("No layered sales department, no outsourced QC. The people who answer your inquiry walk past the production line every morning. Founder Chris runs the factory hands-on.")}
+            {copy.team}
           </p>
           <a class="btn-link" href={localizedPath("/about", locale)}>{t("Meet the team")} <Icon name="arrow" size={16} /></a>
         </div>
@@ -372,9 +323,9 @@ const oemPoints = [
     <div class="container">
       <div class="final">
         <span class="eyebrow">{t("Come see for yourself")}</span>
-        <h2 class="band-h">{t("Visits welcome. Audits welcome.")}</h2>
+        <h2 class="band-h">{t("Schedule a factory visit")}</h2>
         <p class="body-l band-sub">
-          {t("Book a walkthrough of the floor — or take the full factory profile with you. We'll reply within one business day.")}
+          {copy.visit}
         </p>
         <div class="final-cta">
           <a href={localizedPath("/contact", locale)} class="btn btn-coral"><Icon name="pin" size={18} /> {t("Schedule a factory visit")}</a>
@@ -424,7 +375,6 @@ const oemPoints = [
 
   /* ---- cards ---- */
   .card { background: var(--color-white); border: 1px solid var(--color-ink-200); border-radius: var(--radius-md); padding: var(--space-6); }
-  .tag { display: inline-block; font-size: var(--text-micro); color: var(--color-ink-600); background: var(--color-ink-100); border-radius: var(--radius-pill); padding: 3px 10px; }
 
   /* ---- address ---- */
   .addr-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-6); margin-top: var(--space-6); align-items: start; }
@@ -433,78 +383,20 @@ const oemPoints = [
   .addr-card { margin-top: var(--space-5); }
   .addr-co { font-weight: 600; color: var(--color-ink-900); }
   .addr { margin-top: var(--space-3); color: var(--color-ink-600); line-height: var(--lh-loose); }
-  .map-link { margin-top: var(--space-4); }
   .cap-n { display: block; margin-top: var(--space-3); font-size: var(--text-h1); font-weight: 600; line-height: 1; letter-spacing: var(--tracking-tight); color: var(--color-ink-900); }
   .cap .caption { margin-top: var(--space-3); }
   .cap-sub { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--color-ink-200); }
   .cap-sn { display: block; font-size: var(--text-h3); font-weight: 600; color: var(--color-ink-900); }
 
-  /* ---- build process (left header + justified rail + snap carousel) ---- */
+  /* ---- production brief ---- */
   .process-head { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--space-7); align-items: end; }
   @media (max-width: 767px) { .process-head { grid-template-columns: 1fr; gap: var(--space-4); align-items: start; } }
   .process-h { margin-top: var(--space-3); }
   .process-sub { color: var(--color-ink-600); }
-  .process-rail {
-    display: flex; align-items: center; justify-content: flex-end;
-    margin-top: var(--space-7); padding-block: var(--space-4);
-    border-bottom: 1px solid var(--color-ink-300);
-  }
-  .process-nav { display: flex; gap: var(--space-2); flex: none; }
-  .pnav {
-    width: 44px; height: 44px;
-    display: inline-flex; align-items: center; justify-content: center;
-    background: var(--color-white); border: 1px solid var(--color-ink-300);
-    border-radius: var(--radius-pill); color: var(--color-ink-800); cursor: pointer;
-    transition: background var(--dur-base) var(--ease-standard),
-      border-color var(--dur-base) var(--ease-standard),
-      opacity var(--dur-base) var(--ease-standard);
-  }
-  .pnav:hover { background: var(--color-ink-100); border-color: var(--color-ink-400); }
-  .pnav:disabled { opacity: 0.35; cursor: default; }
-
-  .process-scroll {
-    overflow-x: auto;
-    margin-top: var(--space-6);
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-  }
-  .process-scroll::-webkit-scrollbar { display: none; }
-  .process { display: flex; gap: var(--space-5); }
-  /* exactly 3 cards fill the content box; the carousel is clipped to the content
-     width, so nothing bleeds into the gutters — extra cards scroll in on click */
-  .stage {
-    flex: 0 0 calc((100% - 2 * var(--space-5)) / 3);
-    scroll-snap-align: start;
-    background: var(--color-white); border: 1px solid var(--color-ink-200);
-    border-radius: var(--radius-md); overflow: hidden;
-    display: flex; flex-direction: column;
-  }
-  @media (max-width: 1279px) { .stage { flex-basis: calc((100% - var(--space-5)) / 2); } }
-  @media (max-width: 767px) { .stage { flex-basis: calc(100% - var(--space-8)); } }
-  /* full-bleed image (no padding); 2-class selector overrides the .ph border */
-  .stage .stage-img {
-    aspect-ratio: 16 / 10;
-    border: 0; border-bottom: 1px solid var(--color-ink-200); border-radius: 0;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .stage-body { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
-  .stage-t { margin-top: var(--space-1); }
-  .stage-d { color: var(--color-ink-600); font-size: var(--text-body-s); flex: 1; }
-  .stage .tag { align-self: flex-start; margin-top: var(--space-3); }
-
-  /* ---- QC gates (near-black) ---- */
-  .gates { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-5); margin-top: var(--space-7); }
-  @media (max-width: 900px) { .gates { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 480px) { .gates { grid-template-columns: 1fr; } }
-  .gate { background: var(--color-ink-800); border: 1px solid var(--color-ink-700); border-radius: var(--radius-md); padding: var(--space-5); }
-  .gate-t { margin-top: var(--space-3); color: var(--color-white); }
-  .gate-d { margin-top: var(--space-2); color: var(--color-ink-400); font-size: var(--text-body-s); }
   .certs { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; margin-top: var(--space-6); }
   .cert-list { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
   .cert-list li { display: flex; align-items: center; gap: var(--space-2); color: var(--color-ink-200); font-size: var(--text-body-s); }
   .cert-list :global(svg) { color: var(--color-coral); }
-  .cert-note { color: var(--color-ink-500); }
 
   /* ---- OEM CTA ---- */
   .oem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); margin-top: var(--space-7); }
@@ -522,10 +414,6 @@ const oemPoints = [
   .founders-photo { aspect-ratio: 4 / 3; border-radius: var(--radius-md); overflow: hidden; }
   .founders-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 
-  /* ---- placeholders ---- */
-  .ph { background: var(--color-ink-150); border: 1px solid var(--color-ink-200); color: var(--color-ink-400); }
-  .ph-i { color: var(--color-ink-400); }
-
   /* ---- bands ---- */
   .band-h { margin-top: var(--space-3); color: var(--color-white); }
   .band-sub { margin-top: var(--space-4); color: var(--color-ink-200); }
@@ -538,7 +426,5 @@ const oemPoints = [
   .on-navy .head-sub,
   .on-navy .band-sub { color: var(--color-ink-100); }
   .hero-band .hs-d,
-  .qc .gate-d,
-  .qc .cert-list li,
-  .qc .cert-note { color: var(--color-ink-200); }
+  .qc .cert-list li { color: var(--color-ink-200); }
 </style>
