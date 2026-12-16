@@ -96,13 +96,26 @@ if (found) {
     const routeProduct = await fetchLocalized<{slug: string | null; productType: string | null; categorySlug: string | null} | null>(productRouteBySlugQuery, {slug: segments[1]}, locale)
     if (routeProduct?.slug && routeProduct.productType && routeProduct.categorySlug) {
       const destination = localizedPath(productDetailPath(routeProduct), locale)
-      if (destination !== Astro.url.pathname.replace(/\/$/, "")) return Astro.redirect(destination, 301)
+      if (destination !== Astro.url.pathname.replace(/\/$/, "")) {
+        return Astro.redirect(`${destination}${Astro.url.search}`, 301);
+      }
     }
-    const category = routeProduct?.slug
-      ? null
-      : await fetchLocalized<{productType?: string | null} | null>(productCategoryBySlugQuery, {slug: segments[1]}, locale)
-    Page = ProductPage;
-    pageProps = {locale, slug: segments[1], pageKind: category?.productType === "customDisplay" ? "category" : "product"};
+    if (routeProduct?.slug) {
+      Page = ProductPage;
+      pageProps = {locale, slug: segments[1], pageKind: "product"};
+    } else {
+      const category = await fetchLocalized<{productType?: string | null} | null>(
+        productCategoryBySlugQuery, {slug: segments[1]}, locale,
+      );
+      if (category?.productType === "customDisplay") {
+        Page = ProductPage;
+        pageProps = {locale, slug: segments[1], pageKind: "category"};
+      } else {
+        // Missing flat product routes can render the localized 404 directly.
+        // Do not invoke a nested ProductPage rewrite for an unknown slug.
+        found = false;
+      }
+    }
   } else if (route === "solutions") Page = SolutionsPage;
   else if (segments[0] === "solutions" && segments.length === 2) {
     Page = SolutionPage;
