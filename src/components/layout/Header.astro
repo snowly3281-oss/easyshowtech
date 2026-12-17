@@ -42,7 +42,11 @@ const productGroups = [
   {type: 'partAccessory', label: ui(locale, 'partsAccessories'), href: '/products?type=partAccessory'},
 ].map((group) => ({
   ...group,
-  categories: productCategories.filter((category) => category.productType === group.type && category.slug),
+  categories: productCategories.filter((category) =>
+      category.productType === group.type &&
+      category.slug &&
+      !(group.type === 'customDisplay' && category.slug === 'custom-chairs')
+    ),
   // Show planned taxonomy names without dead links until real active products
   // back those categories in Sanity.
   plannedCategories: (
