@@ -42,11 +42,11 @@ const eyebrow = page?.hero?.eyebrow || t('Resources')
 const pageTitle =
   page?.hero?.heading ||
   page?.title ||
-  t('Guides for studio owners and facility managers.')
+  t('Event Display Resources')
 const pageIntro =
   page?.hero?.subheading ||
   page?.introduction ||
-  t('Short, practical guides for buyers — not shoppers.')
+  t('For teams planning custom tents, backdrops, flags and branded displays for events, retail and promotions.')
 const pageBlocks = (page?.sections ?? []) as SolutionBlock[]
 const metaTitle = page?.seo?.metaTitle || `${pageTitle} — EasyShow`
 const metaDescription = page?.seo?.metaDescription || pageIntro
@@ -56,7 +56,6 @@ const categoryForPost = (post: PostListQueryResult[number]) =>
 
 const categoryOrder = [
   t('Buying guides'),
-  t('Studio setup'),
   t('Comparisons'),
   t('Articles'),
 ]

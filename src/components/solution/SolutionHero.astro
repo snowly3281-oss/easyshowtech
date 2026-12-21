@@ -1,5 +1,4 @@
-﻿---
-import Icon from '../Icon.astro'
+---
 import type { Locale } from '../../i18n/config'
 import { staticUi } from '../../i18n/static'
 
@@ -7,32 +6,17 @@ interface SolutionHeroCopy {
   eyebrow: string
   heading: string
   subheading: string
-  whyHeading: string
-  whyBody: string
-  cards: {
-    icon: string
-    number: string
-    title: string
-    body: string
-    note: string
-  }[]
 }
 
 interface Props {
   copy: SolutionHeroCopy
   heroImage: string
-  isBoutique: boolean
-  solutionTitle?: string | null
-  proofs: string[]
   locale?: Locale
 }
 
 const {
   copy,
   heroImage,
-  isBoutique,
-  solutionTitle,
-  proofs,
   locale = 'en',
 } = Astro.props
 const t = (english: string) => staticUi(locale, english)
@@ -48,63 +32,17 @@ const t = (english: string) => staticUi(locale, english)
         <a class="btn btn-coral" href="#packages">{t('Request a quote')}</a>
         <a class="btn btn-outline" href="#floor-plan">{t('Browse the configuration')}</a>
       </div>
-      <p class="solution-hero__trust">
-        <span aria-hidden="true">●</span>
-        {t('Reviewed by Coral’s studio-planning team')}
-      </p>
     </div>
 
     <div class="solution-hero__visual">
       <img
         src={heroImage}
-        alt={isBoutique
-          ? t('Bright boutique Display studio fitted with maple reformers')
-          : t('{solution} equipment solution').replace(
-              '{solution}',
-              solutionTitle ?? 'Display',
-            )}
+        alt=""
         width="1600"
         height="1000"
         loading="eager"
         fetchpriority="high"
       />
-      <div class="solution-hero__lead">
-        <strong class="nums">{t('4–6 weeks')}</strong>
-        <span>{t('Typical production lead time')}</span>
-      </div>
-    </div>
-  </div>
-</section>
-
-<div class="proof-strip" aria-label={t('Solution assurances')}>
-  <div class="container">
-    {proofs.map((proof) => (
-      <span><Icon name="check" size={15} />{proof}</span>
-    ))}
-  </div>
-</div>
-
-<section class="section solution-why">
-  <div class="container">
-    <div class="solution-why__intro">
-      <div>
-        <p class="eyebrow">{t('Why EasyShow')}</p>
-        <h2>{copy.whyHeading}</h2>
-      </div>
-      <p>{copy.whyBody}</p>
-    </div>
-    <div class="solution-why__cards">
-      {copy.cards.map((card) => (
-        <article>
-          <div class="solution-why__cardtop">
-            <span><Icon name={card.icon} size={18} /></span>
-            <small class="nums">{card.number}</small>
-          </div>
-          <h3>{card.title}</h3>
-          <p>{card.body}</p>
-          <small class="solution-why__note">{card.note}</small>
-        </article>
-      ))}
     </div>
   </div>
 </section>

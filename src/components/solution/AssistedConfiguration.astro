@@ -31,7 +31,7 @@ const formLabels = {
       <h2>{heading ?? t('Just send your floor plan. We will do the rest.')}</h2>
       <p class="body-l">
         {body ??
-          t('Upload the room and tell us how the studio will operate. Coral will review circulation, class capacity and equipment mix, then return a tailored recommendation.')}
+          t('Send a floor plan or the available dimensions and tell us how you will use the display.')}
       </p>
       <ul>
         <li><Icon name="check" size={16} />{t('Full bill of materials')}</li>
@@ -71,8 +71,8 @@ const formLabels = {
             />
           </label>
           <label>
-            <span>{t('Company / studio')}</span>
-            <input type="text" name="company" autocomplete="organization" placeholder={t('Studio name')} />
+            <span>{t('Company')}</span>
+            <input type="text" name="company" autocomplete="organization" placeholder={t('Company or organization name')} />
           </label>
           <label>
             <span>{t('WhatsApp / phone')}</span>
