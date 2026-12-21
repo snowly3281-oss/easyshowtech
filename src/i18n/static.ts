@@ -1,3 +1,4 @@
+import brandCopy from "./brand-copy.json";
 import translations from "./static.generated.json";
 import type {Locale} from "./config";
 
@@ -5,6 +6,7 @@ type StaticLocale = Exclude<Locale, "en">;
 type StaticCatalog = Record<StaticLocale, Record<string, string>>;
 
 const catalog = translations as StaticCatalog;
+const brandCatalog: StaticCatalog = brandCopy;
 
 /**
  * Localize interface copy that belongs to the codebase rather than Sanity.
@@ -14,7 +16,7 @@ const catalog = translations as StaticCatalog;
  */
 export function staticUi(locale: Locale, english: string): string {
   if (locale === "en") return english;
-  return catalog[locale]?.[english] || english;
+  return brandCatalog[locale]?.[english] || catalog[locale]?.[english] || english;
 }
 
 const countAndDurationWords: Record<

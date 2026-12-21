@@ -79,7 +79,7 @@ export const GET: APIRoute = async ({ params, url }) => {
   return new Response(upstream.body, {
     headers: {
       'Cache-Control': 'private, no-store, max-age=0',
-      'Content-Disposition': `attachment; filename="coral-configuration-${inquiryId}.pdf"`,
+      'Content-Disposition': `attachment; filename="easyshow-configuration-${inquiryId}.pdf"`,
       'Content-Type':
         upstream.headers.get('Content-Type') ?? 'application/pdf',
       'Referrer-Policy': 'no-referrer',

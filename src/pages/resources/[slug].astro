@@ -134,7 +134,7 @@ const { readMins, dateLabel } = postMeta({
   readingTime: post.readingTime || calculatedReadingTime,
 }, locale)
 
-const authorName = post.author?.name || t('Coral Editorial Team')
+const authorName = post.author?.name || t('EasyShow Editorial Team')
 const authorRole = post.author?.role || t('Equipment specialists')
 const categoryLabel = post.categories?.[0]?.title || t('Field guide')
 const relatedProducts = post.relatedProducts ?? []

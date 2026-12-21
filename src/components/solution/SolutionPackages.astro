@@ -3,7 +3,6 @@ import type { SolutionData, SolutionPackage } from '../../sanity/content'
 import { formatPrice, getPricePresentation } from '../../lib/price'
 import {localizedPath, type Locale} from '../../i18n/config'
 import {localizeCountDuration, staticUi} from '../../i18n/static'
-import PackageLayoutPreview from './PackageLayoutPreview.astro'
 import ConfigurationRequestModal from './ConfigurationRequestModal.astro'
 import PackageProductList from './PackageProductList.astro'
 
@@ -361,32 +360,7 @@ const defaultSeriesSlug =
                     </div>
                   </div>
 
-                  {
-                    variants.length > 0 ? (
-                      <div class="package__layout-stack">
-                        {variants.map((variant) => (
-                          <div
-                            data-package-layout-panel={pkg._key}
-                            data-series-slug={variant.series?.slug}
-                            hidden={variant._key !== defaultVariant?._key}
-                          >
-                            <PackageLayoutPreview
-                              areaMetric={areaMetric}
-                              locale={locale}
-                              seriesTitle={variant.series?.title}
-                              items={variant.items ?? []}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <PackageLayoutPreview
-                        areaMetric={areaMetric}
-                        locale={locale}
-                        items={pkg.items ?? []}
-                      />
-                    )
-                  }
+
                 </div>
               </article>
             )
@@ -425,9 +399,6 @@ const defaultSeriesSlug =
       const seriesPanels = Array.from(
         section.querySelectorAll<HTMLElement>('[data-package-series-panel]'),
       )
-      const layoutPanels = Array.from(
-        section.querySelectorAll<HTMLElement>('[data-package-layout-panel]'),
-      )
       const seriesTabsContainer = section.querySelector<HTMLElement>(
         '[data-package-series-tabs]',
       )
@@ -464,9 +435,6 @@ const defaultSeriesSlug =
         if (!available.size) {
           activeSeries = ''
           for (const panel of seriesPanels) panel.hidden = true
-          for (const layout of layoutPanels) {
-            if (layout.dataset.packageLayoutPanel === packageKey) layout.hidden = true
-          }
           const requestButton = packagePanels
             .find((panel) => panel.dataset.packagePanel === packageKey)
             ?.querySelector<HTMLElement>('[data-config-request]')
@@ -508,12 +476,6 @@ const defaultSeriesSlug =
             .join(' — ')
         }
 
-        for (const layout of layoutPanels) {
-          layout.hidden = !(
-            layout.dataset.packageLayoutPanel === packageKey &&
-            layout.dataset.seriesSlug === slug
-          )
-        }
       }
 
       const selectPackage = (key: string, focus = false) => {
@@ -791,15 +753,11 @@ const defaultSeriesSlug =
   }
   .package__main {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   .package__schedule {
     min-width: 0;
     padding: var(--space-6);
-    border-right: 1px solid var(--color-ink-200);
-  }
-  .package__layout-stack {
-    min-width: 0;
   }
   .package__top {
     display: flex;
