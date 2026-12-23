@@ -80,7 +80,7 @@ if (found) {
     pageProps = {locale, slug: segments[3]};
   }
   else if (route === "products/parts")
-    return Astro.redirect(`/${locale}/products/parts-accessories/`, 301);
+    return Astro.redirect(`/${locale}/products/parts-accessories/${Astro.url.search}`, 301);
   else if (segments[0] === "products" && segments[1] === "hardware" && segments.length === 3) {
     Page = HardwareCategoryPage;
     pageProps = {locale, slug: segments[2]};

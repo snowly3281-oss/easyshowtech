@@ -1,20 +1,22 @@
 import {legacyRedirects, legacyRedirect} from '../src/data/legacyRedirects.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects} from './deployment.mjs'
+import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects, verifyPartsRedirects} from './deployment.mjs'
 import {isReleasePath, createReleasePlan} from './release-plan.mjs'
 
 const sha = 'a'.repeat(40)
 const quiet = {sleep: async () => {}, log: () => {}}
 const publicPage = url => {
-  const path = new URL(url).pathname
+  const {pathname: path, search} = new URL(url)
+  const parts = path.match(/^(\/(?:es|fr|de|it))?\/products\/parts\/?$/)
+  if (parts) return {status: 301, headers: new Headers({location: `${parts[1] ?? ''}/products/parts-accessories/${search}`})}
   const destination = legacyRedirect(path)
   if (destination) return {status: 301, headers: new Headers({location: new URL(destination, url).href})}
   const body = path === '/robots.txt' ? 'User-agent: *\nAllow: /\nSitemap: https://easyshowtech.com/sitemap-index.xml' :
     path === '/' ? '<h1>Home</h1><link rel="canonical" href="https://easyshowtech.com/">' :
     path === '/sitemap-index.xml' ? '<loc>https://easyshowtech.com/sitemap-0.xml</loc>' :
-    path === '/sitemap-0.xml' ? '<loc>https://easyshowtech.com/</loc>' : '<h1>Solution</h1>'
-  return {ok: true, headers: new Headers(), text: async () => body}
+    path === '/sitemap-0.xml' ? '<loc>https://easyshowtech.com/</loc><loc>https://easyshowtech.com/products/parts-accessories/</loc>' : '<h1>Solution</h1>'
+  return {ok: true, status: 200, headers: new Headers(), text: async () => body}
 }
 const marker = (commit = sha, runId = '42') => ({ok: true, json: async () => ({commit, runId})})
 test('new website files are included while credentials and unrelated changes are excluded', () => {
@@ -32,7 +34,7 @@ test('accepts only the intended commit and run, then checks all solution pages',
   await verifyDeployment({commit: sha, runId: '42', ...quiet, fetchFn: async url => {
     requests.push(String(url)); return String(url).includes('deployment.json') ? marker() : publicPage(url)
   }})
-  assert.equal(requests.length, solutionSlugs.length + 5 + Object.keys(legacyRedirects).length * 2)
+  assert.equal(requests.length, solutionSlugs.length + 5 + Object.keys(legacyRedirects).length * 2 + 25)
 })
 test('does not accept an older successful deployment', async () => {
   await assert.rejects(verifyDeployment({commit: sha, attempts: 1, ...quiet, fetchFn: async () => marker('b'.repeat(40))}), /different deployment/)
@@ -85,4 +87,32 @@ test('a 404 at a legacy URL fails deployment verification', async () => {
 })
 test('a broken catalogue destination fails legacy migration verification', async () => {
   await assert.rejects(verifyLegacyRedirects({origin: new URL('https://easyshowtech.com'), fetchFn: async url => legacyRedirect(new URL(url).pathname) ? publicPage(url) : {ok: false}}), /destination is unavailable/)
+})
+
+test('rejects retired Parts addresses in the sitemap even when the new one is present', async () => {
+  for (const path of ['/products/parts/', '/es/products/parts']) {
+    await assert.rejects(verifyIndexability({origin: new URL('https://easyshowtech.com'), fetchFn: async url => new URL(url).pathname === '/sitemap-0.xml' ? {
+      ok: true, headers: new Headers(), text: async () => `<loc>https://easyshowtech.com${path}</loc><loc>https://easyshowtech.com/products/parts-accessories/</loc>`,
+    } : publicPage(url)}), /retired Parts URL/)
+  }
+})
+test('rejects a sitemap missing the new Parts destination', async () => {
+  await assert.rejects(verifyIndexability({origin: new URL('https://easyshowtech.com'), fetchFn: async url => new URL(url).pathname === '/sitemap-0.xml' ? {
+    ok: true, headers: new Headers(), text: async () => '<loc>https://easyshowtech.com/</loc>',
+  } : publicPage(url)}), /missing the Parts/)
+})
+test('Parts verification rejects HTML refresh, extra redirects, and dropped query parameters', async () => {
+  for (const failure of ['refresh', '307', 'query']) {
+    await assert.rejects(verifyPartsRedirects({origin: new URL('https://easyshowtech.com'), fetchFn: async url => {
+      if (failure === 'refresh' && url.pathname === '/products/parts/') return {status: 200, headers: new Headers()}
+      if (failure === '307' && url.pathname === '/products/parts') return {status: 307, headers: new Headers({location: '/products/parts/'})}
+      if (failure === 'query' && url.pathname === '/fr/products/parts/' && url.search) return {status: 301, headers: new Headers({location: '/fr/products/parts-accessories/'})}
+      return publicPage(url)
+    }}), /redirect \(301\) and preserve parameters/)
+  }
+})
+test('Parts verification rejects an unavailable localized target', async () => {
+  await assert.rejects(verifyPartsRedirects({origin: new URL('https://easyshowtech.com'), fetchFn: async url => url.pathname === '/it/products/parts-accessories/' ? {
+    status: 404, headers: new Headers(),
+  } : publicPage(url)}), /destination is unavailable/)
 })
