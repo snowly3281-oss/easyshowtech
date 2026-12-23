@@ -100,6 +100,7 @@ export default defineConfig({
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/$/, '') || '/';
         return (
+          !/^(?:\/(?:es|fr|de|it))?\/products\/parts$/.test(pathname) &&
           !productRedirects[pathname] &&
           !productNoIndexPaths.has(pathname) &&
           !new Set(['/warranty', '/returns', '/shipping', '/thank-you']).has(

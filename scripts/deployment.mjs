@@ -25,11 +25,15 @@ export async function verifyIndexability({origin, fetchFn = defaultFetch}) {
   const index = await read('/sitemap-index.xml')
   const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]))
   if (!maps.length || maps.some(url => url.origin !== origin.origin)) throw new Error('Sitemap index points outside the production domain')
+  let hasPartsDestination = false
   for (const map of maps) {
     const xml = await read(map.pathname)
     const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]))
     if (!urls.length || urls.some(url => url.origin !== origin.origin)) throw new Error('Sitemap contains URLs outside the production domain')
+    if (urls.some(url => /^(?:\/(?:es|fr|de|it))?\/products\/parts\/?$/.test(url.pathname))) throw new Error('Sitemap contains retired Parts URL')
+    if (urls.some(url => url.pathname === '/products/parts-accessories/')) hasPartsDestination = true
   }
+  if (!hasPartsDestination) throw new Error('Sitemap is missing the Parts & Accessories destination')
 }
 
 export async function verifyLegacyRedirects({origin, fetchFn = defaultFetch}) {
@@ -42,6 +46,26 @@ export async function verifyLegacyRedirects({origin, fetchFn = defaultFetch}) {
     const target = await fetchFn(new URL(destination, origin))
     if (!target.ok || /noindex|none/i.test(target.headers?.get('x-robots-tag') ?? '') || !(await target.text()).includes('<h1')) {
       throw new Error(`Legacy redirect destination is unavailable or blocked: ${destination}`)
+    }
+  }
+}
+
+export async function verifyPartsRedirects({origin, fetchFn = defaultFetch}) {
+  const query = '?utm_source=parts_check&x=a%20b&x=c'
+  for (const prefix of ['', '/es', '/fr', '/de', '/it']) {
+    const destination = `${prefix}/products/parts-accessories/`
+    // Both slash forms must redirect directly, with or without a query.
+    await Promise.all(['', '/'].flatMap(slash => ['', query].map(async search => {
+      const path = `${prefix}/products/parts${slash}${search}`
+      const response = await fetchFn(new URL(path, origin), {redirect: 'manual'})
+      const location = response.headers?.get('location')
+      if (response.status !== 301 || !location || new URL(location, origin).href !== new URL(`${destination}${search}`, origin).href) {
+        throw new Error(`Parts URL must directly redirect (301) and preserve parameters: ${path}`)
+      }
+    })))
+    const target = await fetchFn(new URL(destination, origin), {redirect: 'manual'})
+    if (target.status !== 200 || /noindex|none/i.test(target.headers?.get('x-robots-tag') ?? '') || !(await target.text()).includes('<h1')) {
+      throw new Error(`Parts redirect destination is unavailable or blocked: ${destination}`)
     }
   }
 }
@@ -66,6 +90,7 @@ export async function verifyDeployment({commit, runId, baseUrl = 'https://easysh
       }
       await verifyIndexability({origin, fetchFn})
       await verifyLegacyRedirects({origin, fetchFn})
+      await verifyPartsRedirects({origin, fetchFn})
       log(`Verified ${origin.origin}: ${commit.slice(0, 12)} (${solutionSlugs.length} solution pages).`)
       return marker
     } catch (error) {
