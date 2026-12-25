@@ -1,7 +1,7 @@
 import {legacyRedirects, legacyRedirect} from '../src/data/legacyRedirects.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects, verifyPartsRedirects, verifyProductInquiryMarkup} from './deployment.mjs'
+import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects, verifyPartsRedirects, verifyProductInquiryMarkup, verifyProductOverviewMarkup} from './deployment.mjs'
 import {isReleasePath, createReleasePlan} from './release-plan.mjs'
 
 const sha = 'a'.repeat(40)
@@ -130,7 +130,7 @@ test('standard product inquiry verification requires actual controls and a quote
 test('deployment checks listed parts product details in English and every supported locale', async () => {
   const path = '/products/parts-accessories/fabrics/example/'
   const visited = []
-  const standard = '<button data-rfq-live-options data-rfq-add></button><a data-quote-cta></a><dialog id="quoteModal"></dialog>'
+  const standard = '<button data-rfq-live-options data-rfq-add></button><a data-quote-cta></a><dialog id="quoteModal"></dialog><section data-product-glance><dt class="glance__num">10</dt></section>'
   const fetchFn = async url => {
     const {pathname} = new URL(url)
     if (pathname.endsWith(path)) {
@@ -142,4 +142,70 @@ test('deployment checks listed parts product details in English and every suppor
   }
   await verifyIndexability({origin: new URL('https://easyshowtech.com'), fetchFn})
   assert.deepEqual(visited.sort(), ['', '/es', '/fr', '/de', '/it'].map(prefix => prefix + path).sort())
+})
+
+test('product overview and detail presentation uses authored facts and avoids exact repetition', async () => {
+  const {glanceFacts, detailedFacts, detailList} = await import('../src/lib/productPresentation.ts')
+  const product = {
+    sku: 'ES-TC-001',
+    specifications:[
+      {label:'Material',value:'280 g tension fabric'},
+      {label:'Fit',value:'Stretch fit'},
+      {label:'Table length options',value:'4 ft, 6 ft, 8 ft'},
+      {label:'Fabric weight',value:'280',unit:'g'},
+      {label:'Care',value:'Cold wash'},
+    ],
+    materials:['280 g tension fabric',' 280 g tension fabric ','Protective lining'],
+  }
+  const overview = glanceFacts(product)
+  assert.equal(overview.length,4)
+  assert.equal(overview[3].value,'280 g')
+  assert.deepEqual(detailedFacts(product,overview),[{label:'Care',value:'Cold wash'}])
+  assert.deepEqual(detailList(product.materials,[...overview,...detailedFacts(product,overview)],true),['Protective lining'])
+})
+
+test('curated facts remain first; distinct detail notes and variable options are not discarded', async () => {
+  const {glanceFacts,detailedFacts} = await import('../src/lib/productPresentation.ts')
+  const product = {
+    keySpecs:[{label:'Width',value:'Modular'},{label:'Frame',value:'Round tube'}],
+    specifications:[{label:'Width',value:'Modular',note:'Choose a grid layout'},{label:'Frame',value:'Round tube'},{label:'Diameter',value:'16',unit:'mm'}],
+  }
+  const overview = glanceFacts(product)
+  assert.deepEqual(overview,[{label:'Width',value:'Modular'},{label:'Frame',value:'Round tube'}])
+  assert.deepEqual(detailedFacts(product,overview),[{label:'Width',value:'Modular',note:'Choose a grid layout'},{label:'Diameter',value:'16 mm'}])
+})
+
+test('legacy fields supply actual facts without promoting internal placeholders or unverified performance claims', async () => {
+  const {glanceFacts,detailList} = await import('../src/lib/productPresentation.ts')
+  const product = {materials:['Size: 20 x 30 ft','Max wind: 80 km/h','Frame: Hot-dip galvanized steel'],sku:'ES-STL-20X30'}
+  const overview = glanceFacts(product)
+  assert.deepEqual(overview,[{label:'Size',value:'20 x 30 ft'},{label:'Frame',value:'Hot-dip galvanized steel'}])
+  assert.deepEqual(detailList(product.materials,overview,true),['Max wind: 80 km/h'])
+  assert.deepEqual(glanceFacts({sku:'TEST',keySpecs:[{label:'Specifications',value:'Confirm with the factory before publication.'}]}),[{label:'SKU',value:'TEST'}])
+  assert.ok(glanceFacts({title:'Custom display'}).length)
+  assert.ok(glanceFacts({}).length)
+})
+
+test('extra curated parameters and non-identical material information are preserved', async () => {
+  const {glanceFacts,detailedFacts,detailList} = await import('../src/lib/productPresentation.ts')
+  const product={keySpecs:['A','B','C','D','E'].map(label=>({label,value:label==='A'?'Aluminum':'Value '+label})),materials:['Aluminum frame','Aluminum frame']}
+  const overview=glanceFacts(product)
+  assert.equal(overview.length,4)
+  assert.deepEqual(detailedFacts(product,overview),[{label:'E',value:'Value E'}])
+  assert.deepEqual(detailList(product.materials,overview,true),['Aluminum frame'])
+})
+
+test('deployment rejects missing/empty overview and the duplicate standalone Materials section', () => {
+  const overview = '<section data-product-glance><dt class="glance__num">Aluminum</dt></section>'
+  assert.doesNotThrow(() => verifyProductOverviewMarkup(overview, '/products/example/'))
+  for (const html of ['', '<section data-product-glance></section>', overview+overview]) assert.throws(() => verifyProductOverviewMarkup(html,'/products/example/'), /nonempty AT A GLANCE/)
+  assert.throws(() => verifyProductOverviewMarkup(overview+'<h2 class="mat__title">Materials</h2>', '/products/example/'), /retired standalone Materials/)
+})
+
+test('variant size overview summarises all authored options, never a default size for an entire product', async () => {
+  const {glanceFacts} = await import('../src/lib/productPresentation.ts')
+  const product={sku:'ES-EXAMPLE', variants:[{variantName:'Small',sizeLabel:'1.5 × 1.5 m'},{variantName:'Large',sizeLabel:'2 × 2 m'}], specifications:[{label:'Frame material',value:'Aluminum'}]}
+  assert.deepEqual(glanceFacts(product),[{label:'Size options',value:'1.5 × 1.5 m · 2 × 2 m'},{label:'Frame material',value:'Aluminum'}])
+  product.variants[1].sizeLabel=''
+  assert.ok(!glanceFacts(product).some(row=>row.label==='Size options'))
 })

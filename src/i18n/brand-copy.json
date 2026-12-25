@@ -8,7 +8,13 @@
     "Company or organization name": "Nombre de la empresa u organización",
     "We confirm compatibility before preparing your quote.": "Confirmamos la compatibilidad antes de preparar tu presupuesto.",
     "Our team will review your request and get back to you.": "Nuestro equipo revisará tu solicitud y se pondrá en contacto contigo.",
-    "EasyShow Editorial Team": "Equipo editorial de EasyShow"
+    "EasyShow Editorial Team": "Equipo editorial de EasyShow",
+    "Product category": "Categoría de producto",
+    "Customization options": "Opciones de personalización",
+    "Key features": "Características principales",
+    "Model specifications": "Especificaciones del modelo",
+    "Selected variant specifications": "Especificaciones de la variante seleccionada",
+    "Size options": "Opciones de tamaño"
   },
   "fr": {
     "Tents, backdrops, flags and display hardware for your next project.": "Tentes, fonds, drapeaux et structures d’exposition pour votre prochain projet.",
@@ -19,7 +25,13 @@
     "Company or organization name": "Nom de l’entreprise ou de l’organisation",
     "We confirm compatibility before preparing your quote.": "Nous confirmons la compatibilité avant de préparer votre devis.",
     "Our team will review your request and get back to you.": "Notre équipe examinera votre demande et vous répondra.",
-    "EasyShow Editorial Team": "Équipe éditoriale EasyShow"
+    "EasyShow Editorial Team": "Équipe éditoriale EasyShow",
+    "Product category": "Catégorie de produit",
+    "Customization options": "Options de personnalisation",
+    "Key features": "Caractéristiques principales",
+    "Model specifications": "Caractéristiques du modèle",
+    "Selected variant specifications": "Caractéristiques de la variante sélectionnée",
+    "Size options": "Options de taille"
   },
   "de": {
     "Tents, backdrops, flags and display hardware for your next project.": "Zelte, Hintergründe, Fahnen und Displaysysteme für Ihr nächstes Projekt.",
@@ -30,7 +42,13 @@
     "Company or organization name": "Name des Unternehmens oder der Organisation",
     "We confirm compatibility before preparing your quote.": "Wir bestätigen die Kompatibilität, bevor wir Ihr Angebot erstellen.",
     "Our team will review your request and get back to you.": "Unser Team prüft Ihre Anfrage und meldet sich bei Ihnen.",
-    "EasyShow Editorial Team": "EasyShow-Redaktion"
+    "EasyShow Editorial Team": "EasyShow-Redaktion",
+    "Product category": "Produktkategorie",
+    "Customization options": "Anpassungsoptionen",
+    "Key features": "Hauptmerkmale",
+    "Model specifications": "Modellspezifikationen",
+    "Selected variant specifications": "Spezifikationen der ausgewählten Variante",
+    "Size options": "Größenoptionen"
   },
   "it": {
     "Tents, backdrops, flags and display hardware for your next project.": "Gazebo, fondali, bandiere e strutture espositive per il tuo prossimo progetto.",
@@ -41,6 +59,12 @@
     "Company or organization name": "Nome dell’azienda o dell’organizzazione",
     "We confirm compatibility before preparing your quote.": "Confermiamo la compatibilità prima di preparare il preventivo.",
     "Our team will review your request and get back to you.": "Il nostro team esaminerà la tua richiesta e ti risponderà.",
-    "EasyShow Editorial Team": "Redazione EasyShow"
+    "EasyShow Editorial Team": "Redazione EasyShow",
+    "Product category": "Categoria di prodotto",
+    "Customization options": "Opzioni di personalizzazione",
+    "Key features": "Caratteristiche principali",
+    "Model specifications": "Specifiche del modello",
+    "Selected variant specifications": "Specifiche della variante selezionata",
+    "Size options": "Opzioni di misura"
   }
 }

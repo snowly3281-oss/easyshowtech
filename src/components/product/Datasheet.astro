@@ -2,30 +2,33 @@
 import type {ProductData} from '../../sanity/content'
 import type {Locale} from '../../i18n/config'
 import {staticUi} from '../../i18n/static'
+import {coveredBy, detailedFacts, detailList, glanceFacts, normalized, uniqueText, type DisplayFact} from '../../lib/productPresentation'
 
 interface Props {
   product: ProductData
   locale?: Locale
-  showMaterials?: boolean
+  overview?: DisplayFact[]
 }
 
-const {product, locale = 'en', showMaterials = true} = Astro.props
+const {product, locale = 'en', overview: suppliedOverview} = Astro.props
 const t = (english: string) => staticUi(locale, english)
-const keySpecs = product.keySpecs ?? []
-const familySpecs = product.productFamily?.sharedSpecifications ?? []
-const modelSpecs = product.specifications ?? []
-const structuredSpecs = [...familySpecs, ...modelSpecs]
-const specRows = structuredSpecs.length ? structuredSpecs : keySpecs.map((row) => ({...row, unit: null}))
-const specs = [...new Map(specRows.filter((row) => row?.label && row?.value).map((row) => [row.label, row])).values()]
+const overview = suppliedOverview ?? glanceFacts(product, t)
+const specs = detailedFacts(product, overview)
+const allFacts = [...overview, ...specs]
 const features = [...new Map(
   [...(product.productFamily?.sharedFeatures ?? []), ...(product.keyFeatures ?? [])]
-    .filter((feature) => feature?.title)
-    .map((feature) => [feature.title!.trim().toLocaleLowerCase(), feature]),
-).values()]
-const materials = showMaterials ? product.materials ?? [] : []
-const customizationOptions = product.customizationOptions ?? []
-const applications = product.applications ?? []
-const includedItems = product.includedItems ?? []
+    .filter((feature) => normalized(feature?.title))
+    .map((feature) => [normalized(feature.title), feature]),
+).values()].filter(feature => {
+  const exactTitleInOverview = overview.some(row => normalized(row.label) === normalized(t('Key features')) && normalized(row.value) === normalized(feature.title))
+  return !exactTitleInOverview || Boolean(normalized(feature.description) && normalized(feature.description) !== normalized(feature.title))
+})
+const materials = detailList(product.materials, allFacts, true, t('Product details'))
+const applications = uniqueText(product.applications ?? [])
+const includedItems = uniqueText(product.includedItems ?? [])
+const customizationOptions = detailList(product.customizationOptions, allFacts, false, t('Customization options'))
+  .filter(option => !features.some(feature => normalized(feature.title) === normalized(option)))
+  .filter(option => !materials.some(material => normalized(material) === normalized(option)))
 const printAreas = product.printAreas ?? []
 const variants = (product.variants ?? []).filter((variant) => variant?.variantName)
 const defaultVariant = variants.find((variant) => variant.isDefault) ?? variants[0]
@@ -40,7 +43,7 @@ const hasDetails = specs.length > 0 || features.length > 0 || materials.length >
   applications.length > 0 || includedItems.length > 0 || printAreas.length > 0 || product.artworkRequirements ||
   sharedDocuments.length > 0 || hasVariantDetails
 
-function variantRows(variant: NonNullable<typeof variants[number]>) {
+function rawVariantRows(variant: NonNullable<typeof variants[number]>) {
   const size = variant.sizeLabel || variant.attributes?.size || (
     [variant.width, variant.length, variant.height].some((value) => value != null)
       ? [variant.width, variant.length, variant.height].filter((value) => value != null).join(' × ') + (variant.measurementUnit ? ` ${variant.measurementUnit}` : '')
@@ -59,7 +62,18 @@ function variantRows(variant: NonNullable<typeof variants[number]>) {
     {label: t(variant.netWeight != null ? 'Net weight' : 'Weight'), value: weight(variant.netWeight) || variant.attributes?.weight},
     {label: t('Shipping weight'), value: weight(variant.shippingWeight)},
     {label: t('Package dimensions'), value: variant.packageDimensions},
-  ].filter((row) => row.value)
+  ].filter((row): row is DisplayFact => Boolean(row.value))
+}
+function variantRows(variant: NonNullable<typeof variants[number]>) {
+  const heading = variant.sizeLabel || variant.attributes?.size || variant.variantName
+  return rawVariantRows(variant).filter(row => {
+    // A variant's size is already shown as its heading. Do not duplicate the
+    // exact heading in a row, but keep dimensions that add information.
+    if (row.label === t('Size') && normalized(row.value) === normalized(heading)) return false
+    // Drop a repeated model-wide fact only if every variant has that same
+    // value. Retain variant-specific values for meaningful comparisons.
+    return !(coveredBy(row, allFacts) && variants.every(entry => coveredBy(row, rawVariantRows(entry))))
+  })
 }
 ---
 
@@ -81,7 +95,7 @@ function variantRows(variant: NonNullable<typeof variants[number]>) {
                 {specs.map((row) => (
                   <div class="specrow">
                     <dt class="specrow__label">{row.label}</dt>
-                    <dd class="specrow__value nums">{row.value}{row.unit ? ` ${row.unit}` : ''}{row.note && <small>{row.note}</small>}</dd>
+                    <dd class="specrow__value nums">{row.value}{row.note && <small>{row.note}</small>}</dd>
                   </div>
                 ))}
               </dl>
@@ -94,6 +108,10 @@ function variantRows(variant: NonNullable<typeof variants[number]>) {
               {variants.map((variant) => {
                 const rows = variantRows(variant)
                 const variantDocuments = documents.filter((document) => document.variantSkus?.includes(variant.sku || ''))
+                const additionalIncluded = uniqueText(variant.includedItems ?? []).filter(item =>
+                  !(includedItems.some(shared => normalized(shared) === normalized(item)) &&
+                    variants.every(entry => (entry.includedItems ?? []).some(included => normalized(included) === normalized(item)))))
+
                 return (
                   <div data-variant-detail={variant._key || variant.sku || variant.variantName} hidden={variant !== defaultVariant}>
                     <p class="variant-specs__heading">
@@ -102,7 +120,7 @@ function variantRows(variant: NonNullable<typeof variants[number]>) {
                     </p>
                     {variant.availabilityStatus && <p class="variant-specs__availability">{t('Availability')}: {variant.availabilityStatus}</p>}
                     {rows.length > 0 && <dl class="specgroup__rows">{rows.map((row) => <div class="specrow"><dt class="specrow__label">{row.label}</dt><dd class="specrow__value nums">{row.value}</dd></div>)}</dl>}
-                    {variant.includedItems?.length ? <div class="variant-specs__list"><h4>{t('Included items')}</h4><ul>{variant.includedItems.map((item) => <li>{item}</li>)}</ul></div> : null}
+                    {additionalIncluded.length ? <div class="variant-specs__list"><h4>{t('Included items')}</h4><ul>{additionalIncluded.map((item) => <li>{item}</li>)}</ul></div> : null}
                     {variant.specSheetUrl && <a class="document-link" href={variant.specSheetUrl} target="_blank" rel="noreferrer">{variant.specSheetTitle || t('Download specification sheet')} <span aria-hidden="true">↗</span></a>}
                     {variantDocuments.length > 0 && <ul class="document-links">{variantDocuments.map((document) => <li><a class="document-link" href={document.url!} target="_blank" rel="noreferrer">{document.title} <span aria-hidden="true">↗</span></a>{document.description && <p>{document.description}</p>}</li>)}</ul>}
                   </div>
@@ -111,7 +129,7 @@ function variantRows(variant: NonNullable<typeof variants[number]>) {
             </div>
           )}
 
-          {features.length > 0 && <div class="specgroup"><h3 class="specgroup__label">{t('Key features')}</h3><ul>{features.map((feature) => <li><strong>{feature.title}</strong>{feature.description && <p>{feature.description}</p>}</li>)}</ul></div>}
+          {features.length > 0 && <div class="specgroup"><h3 class="specgroup__label">{t('Key features')}</h3><ul>{features.map((feature) => <li><strong>{feature.title}</strong>{feature.description && normalized(feature.description) !== normalized(feature.title) && <p>{feature.description}</p>}</li>)}</ul></div>}
           {materials.length > 0 && <div class="specgroup"><h3 class="specgroup__label">{t('Materials')}</h3><ul>{materials.map((material) => <li>{material}</li>)}</ul></div>}
           {applications.length > 0 && <div class="specgroup"><h3 class="specgroup__label">{t('Applications')}</h3><ul>{applications.map((application) => <li>{application}</li>)}</ul></div>}
           {includedItems.length > 0 && <div class="specgroup"><h3 class="specgroup__label">{t('Included items')}</h3><ul>{includedItems.map((item) => <li>{item}</li>)}</ul></div>}

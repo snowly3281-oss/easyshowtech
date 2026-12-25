@@ -2,8 +2,9 @@
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import ProductHeader from '../../components/product/ProductHeader.astro'
 import AtAGlance from '../../components/product/AtAGlance.astro'
-import MaterialsSection from '../../components/product/MaterialsSection.astro'
 import Datasheet from '../../components/product/Datasheet.astro'
+import {glanceFacts} from '../../lib/productPresentation'
+import {staticUi} from '../../i18n/static'
 import PopUpFrameGridGuide from '../../components/product/PopUpFrameGridGuide.astro'
 import WholesaleOem from '../../components/product/WholesaleOem.astro'
 import RelatedProducts from '../../components/product/RelatedProducts.astro'
@@ -113,10 +114,7 @@ const product: ProductData | null = rawProduct ? {
       seriesTitles.get(related.seriesSlug ?? '') ?? related.seriesTitle,
   })),
 } as ProductData : null
-const materialsInTechnicalSpecs = Boolean(product && [
-  ...(product.productFamily?.sharedSpecifications ?? []),
-  ...(product.specifications ?? []),
-].some((spec) => /material|alloy|材质|材料/i.test(spec.label ?? '')))
+const overview = product ? glanceFacts(product, key => staticUi(locale, key)) : []
 const isPartsProduct =
   rawProduct?.productType === 'partAccessory' ||
   rawProduct?.catalogType === 'accessory' || rawProduct?.catalogType === 'spare_part'
@@ -140,11 +138,10 @@ const categoryCanonical = product?.productCategorySlug
 ) : product ? (
   <BaseLayout locale={locale} title={product.seo?.metaTitle || product.metaTitle || metaTitle} description={product.seo?.metaDescription || product.metaDescription || metaDescription} ogImage={productOgImage} ogTitle={product.seo?.ogTitle || undefined} ogDescription={product.seo?.ogDescription || undefined} canonicalUrl={product.seo?.canonicalUrl || categoryCanonical} noIndex={product.seo?.noIndex || false}>
     <ProductHeader product={product} settings={settings} locale={locale} />
-    <AtAGlance product={product} locale={locale} />
+    <AtAGlance product={product} specs={overview} locale={locale} />
     {locale === 'en' && (product._id === 'product.es-pwf-001' || product._id === 'product.es-pwf-002') && <PopUpFrameGridGuide />}
     {isPartsProduct && <PartCompatibility product={product} locale={locale} />}
-    {!materialsInTechnicalSpecs && <MaterialsSection materials={product.materials} locale={locale} />}
-    <Datasheet product={product} locale={locale} showMaterials={!materialsInTechnicalSpecs} />
+    <Datasheet product={product} overview={overview} locale={locale} />
     <WholesaleOem terms={product.oemTerms} locale={locale} />
     {product.productType === 'hardware' && <HardwareProductRelations product={product} locale={locale} />}
     <ProductRelationships product={product} locale={locale} />
