@@ -1,0 +1,48 @@
+---
+import type {ProductData} from '../../sanity/content'
+import {localizedPath, type Locale} from '../../i18n/config'
+import {staticUi} from '../../i18n/static'
+import {productDetailPath} from '../../lib/productRoutes'
+
+interface Props {
+  product: ProductData
+  locale?: Locale
+}
+
+const {product, locale = 'en'} = Astro.props
+const t = (english: string) => staticUi(locale, english)
+// Printed table covers are ordered by table dimensions and artwork, not an
+// equipment model number. Their authored product information already says so.
+// Preserve the fit guidance for replacement tops, bags and other equipment parts.
+const tableCover = /^ES-TC-/i.test(product.sku ?? '')
+const compatibleProducts = (product.relatedHardware ?? []).filter((entry) => entry.slug)
+---
+
+{!tableCover && (
+  <section class="section part-compatibility" data-part-fit-guidance>
+    <div class="container">
+      <p class="eyebrow">{t('Compatibility first')}</p>
+      <h2>{t('Confirm fit before ordering.')}</h2>
+      {compatibleProducts.length > 0 ? (
+        <ul>
+          {compatibleProducts.map((entry) => (
+            <li>
+              <a href={localizedPath(productDetailPath(entry), locale)}>
+                {entry.title}{entry.sku && <span class="nums"> · {entry.sku}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{t('Send your equipment model, SKU or a photo. Our team will help identify the right part before you order.')}</p>
+      )}
+    </div>
+  </section>
+)}
+
+<style>
+  .part-compatibility h2 { margin: var(--space-2) 0 0; font-size: var(--text-h3); }
+  .part-compatibility p:not(.eyebrow) { margin: var(--space-3) 0 0; max-width: 65ch; color: var(--color-ink-600); }
+  .part-compatibility ul { display: flex; flex-wrap: wrap; gap: var(--space-3); padding-left: 0; margin: var(--space-3) 0 0; list-style: none; }
+  .part-compatibility a { color: var(--color-coral); text-decoration: underline; }
+</style>

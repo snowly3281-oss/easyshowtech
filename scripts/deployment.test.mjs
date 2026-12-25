@@ -1,7 +1,7 @@
 import {legacyRedirects, legacyRedirect} from '../src/data/legacyRedirects.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects, verifyPartsRedirects} from './deployment.mjs'
+import {verifyDeployment, waitForWorkflow, solutionSlugs, verifyIndexability, verifyLegacyRedirects, verifyPartsRedirects, verifyProductInquiryMarkup} from './deployment.mjs'
 import {isReleasePath, createReleasePlan} from './release-plan.mjs'
 
 const sha = 'a'.repeat(40)
@@ -115,4 +115,31 @@ test('Parts verification rejects an unavailable localized target', async () => {
   await assert.rejects(verifyPartsRedirects({origin: new URL('https://easyshowtech.com'), fetchFn: async url => url.pathname === '/it/products/parts-accessories/' ? {
     status: 404, headers: new Headers(),
   } : publicPage(url)}), /destination is unavailable/)
+})
+
+test('standard product inquiry verification requires actual controls and a quote modal', () => {
+  const standard = '<button data-rfq-live-options data-rfq-add></button><a data-quote-cta href="/contact"></a><dialog id="quoteModal"></dialog>'
+  assert.doesNotThrow(() => verifyProductInquiryMarkup(standard, '/products/example/'))
+  for (const broken of [
+    '<section data-parts-product-detail></section>' + standard,
+    '<script>const selector = "[data-quote-cta]"</script><button data-rfq-live-options></button>',
+    '<button data-rfq-live-options></button><a data-quote-cta></a>',
+  ]) assert.throws(() => verifyProductInquiryMarkup(broken, '/products/example/'), /standard RFQ/)
+})
+
+test('deployment checks listed parts product details in English and every supported locale', async () => {
+  const path = '/products/parts-accessories/fabrics/example/'
+  const visited = []
+  const standard = '<button data-rfq-live-options data-rfq-add></button><a data-quote-cta></a><dialog id="quoteModal"></dialog>'
+  const fetchFn = async url => {
+    const {pathname} = new URL(url)
+    if (pathname.endsWith(path)) {
+      visited.push(pathname)
+      return {ok: true, headers: new Headers(), text: async () => standard}
+    }
+    if (pathname === '/sitemap-0.xml') return {ok: true, headers: new Headers(), text: async () => `<loc>https://easyshowtech.com/products/parts-accessories/</loc><loc>https://easyshowtech.com${path}</loc>`}
+    return publicPage(url)
+  }
+  await verifyIndexability({origin: new URL('https://easyshowtech.com'), fetchFn})
+  assert.deepEqual(visited.sort(), ['', '/es', '/fr', '/de', '/it'].map(prefix => prefix + path).sort())
 })
