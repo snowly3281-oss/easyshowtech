@@ -9,7 +9,7 @@ import WholesaleOem from '../../components/product/WholesaleOem.astro'
 import RelatedProducts from '../../components/product/RelatedProducts.astro'
 import QuoteBand from '../../components/product/QuoteBand.astro'
 import ProductJsonLd from '../../components/product/ProductJsonLd.astro'
-import PartsProductDetail from '../../components/product/PartsProductDetail.astro'
+import PartCompatibility from '../../components/product/PartCompatibility.astro'
 import ProductCategoryLanding from '../../components/product/ProductCategoryLanding.astro'
 import ProductRelationships from '../../components/product/ProductRelationships.astro'
 import HardwareProductRelations from '../../components/product/HardwareProductRelations.astro'
@@ -139,28 +139,17 @@ const categoryCanonical = product?.productCategorySlug
   <ProductCategoryLanding category={validCategory} locale={locale} expectedType="customDisplay" />
 ) : product ? (
   <BaseLayout locale={locale} title={product.seo?.metaTitle || product.metaTitle || metaTitle} description={product.seo?.metaDescription || product.metaDescription || metaDescription} ogImage={productOgImage} ogTitle={product.seo?.ogTitle || undefined} ogDescription={product.seo?.ogDescription || undefined} canonicalUrl={product.seo?.canonicalUrl || categoryCanonical} noIndex={product.seo?.noIndex || false}>
-    {
-      isPartsProduct ? (
-        <>
-          <PartsProductDetail product={product} locale={locale} />
-          <Datasheet product={product} locale={locale} />
-          <ProductRelationships product={product} locale={locale} />
-        </>
-      ) : (
-        <>
-          <ProductHeader product={product} settings={settings} locale={locale} />
-          <AtAGlance product={product} locale={locale} />
-          {locale === 'en' && (product._id === 'product.es-pwf-001' || product._id === 'product.es-pwf-002') && <PopUpFrameGridGuide />}
-          {!materialsInTechnicalSpecs && <MaterialsSection materials={product.materials} locale={locale} />}
-          <Datasheet product={product} locale={locale} showMaterials={!materialsInTechnicalSpecs} />
-          <WholesaleOem terms={product.oemTerms} locale={locale} />
-          {product.productType === 'hardware' && <HardwareProductRelations product={product} locale={locale} />}
-          <ProductRelationships product={product} locale={locale} />
-          <RelatedProducts items={product.related} locale={locale} />
-          <QuoteBand settings={settings} locale={locale} />
-        </>
-      )
-    }
+    <ProductHeader product={product} settings={settings} locale={locale} />
+    <AtAGlance product={product} locale={locale} />
+    {locale === 'en' && (product._id === 'product.es-pwf-001' || product._id === 'product.es-pwf-002') && <PopUpFrameGridGuide />}
+    {isPartsProduct && <PartCompatibility product={product} locale={locale} />}
+    {!materialsInTechnicalSpecs && <MaterialsSection materials={product.materials} locale={locale} />}
+    <Datasheet product={product} locale={locale} showMaterials={!materialsInTechnicalSpecs} />
+    <WholesaleOem terms={product.oemTerms} locale={locale} />
+    {product.productType === 'hardware' && <HardwareProductRelations product={product} locale={locale} />}
+    <ProductRelationships product={product} locale={locale} />
+    <RelatedProducts items={product.related} locale={locale} />
+    <QuoteBand settings={settings} locale={locale} />
     <ProductJsonLd product={product} price={price} canonicalUrl={product.seo?.canonicalUrl || categoryCanonical} />
   </BaseLayout>
 ) : null}

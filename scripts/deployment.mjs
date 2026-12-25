@@ -26,14 +26,40 @@ export async function verifyIndexability({origin, fetchFn = defaultFetch}) {
   const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]))
   if (!maps.length || maps.some(url => url.origin !== origin.origin)) throw new Error('Sitemap index points outside the production domain')
   let hasPartsDestination = false
+  const partsProductPaths = new Set()
   for (const map of maps) {
     const xml = await read(map.pathname)
     const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]))
     if (!urls.length || urls.some(url => url.origin !== origin.origin)) throw new Error('Sitemap contains URLs outside the production domain')
     if (urls.some(url => /^(?:\/(?:es|fr|de|it))?\/products\/parts\/?$/.test(url.pathname))) throw new Error('Sitemap contains retired Parts URL')
     if (urls.some(url => url.pathname === '/products/parts-accessories/')) hasPartsDestination = true
+    for (const url of urls) {
+      if (/^\/products\/parts-accessories\/[^/]+\/[^/]+\/?$/.test(url.pathname)) {
+        partsProductPaths.add(url.pathname)
+      }
+    }
   }
   if (!hasPartsDestination) throw new Error('Sitemap is missing the Parts & Accessories destination')
+  // Check every listed English parts PDP and one representative PDP per locale.
+  // Use the current sitemap, rather than a hard-coded list of product slugs.
+  const paths = [...partsProductPaths]
+  const sample = paths[0]
+  if (sample) paths.push(...['es', 'fr', 'de', 'it'].map(locale => `/${locale}${sample}`))
+  for (let index = 0; index < paths.length; index += 4) {
+    await Promise.all(paths.slice(index, index + 4).map(async path => {
+      verifyProductInquiryMarkup(await read(path), path)
+    }))
+  }
+}
+
+export function verifyProductInquiryMarkup(html, path) {
+  const has = (tag, attribute) => new RegExp(`<${tag}\\b[^>]*\\s${attribute}(?=\\s|=|>)`, 'i').test(html)
+  if (has('section', 'data-parts-product-detail') ||
+      !has('button', 'data-rfq-live-options') ||
+      !has('a', 'data-quote-cta') ||
+      !/<dialog\b[^>]*\bid=["']quoteModal["']/i.test(html)) {
+    throw new Error(`Product detail must use the standard RFQ and single-product quote interface: ${path}`)
+  }
 }
 
 export async function verifyLegacyRedirects({origin, fetchFn = defaultFetch}) {

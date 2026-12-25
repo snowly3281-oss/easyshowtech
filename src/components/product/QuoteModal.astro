@@ -184,7 +184,12 @@ const labels = {
       ;(dialog.querySelector('[data-qm-variant]') as HTMLInputElement).value = variant
       ;(dialog.querySelector('[data-qm-source]') as HTMLInputElement).value = window.location.href
 
-      const skuVal = (dialog.querySelector('[data-qm-sku]') as HTMLInputElement).value
+      // The header updates its real contact URL when a variant is selected.
+      // Match the modal's SKU to that same selection (including default variants).
+      const skuInput = dialog.querySelector('[data-qm-sku]') as HTMLInputElement
+      const selectedSku = new URL(cta.href, window.location.origin).searchParams.get('sku')
+      if (selectedSku !== null) skuInput.value = selectedSku
+      const skuVal = skuInput.value
       const rows: Array<[string, string, boolean]> = [
         ['SKU', skuVal, true],
         [labels.variant, variant, false],

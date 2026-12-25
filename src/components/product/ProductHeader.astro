@@ -87,9 +87,10 @@ const variantSlides = (variant: NonNullable<typeof variants[number]>): Slide[] =
 const slides = defaultVariant ? variantSlides(defaultVariant) : baseSlides
 const hasGalleryNavigation = slides.length > 1 || variants.some((variant) => variantSlides(variant).length > 1)
 const hasMedia = slides.length > 0
+const isPartsProduct = product.productType === 'partAccessory' || product.catalogType === 'accessory' || product.catalogType === 'spare_part'
 const productGroup = product.productType === 'hardware'
   ? {label: ui(locale, 'hardwareFrames'), path: '/products/hardware'}
-  : product.productType === 'partAccessory'
+  : isPartsProduct
     ? {label: ui(locale, 'partsAccessories'), path: '/products/parts-accessories'}
     : product.productType === 'customDisplay'
       ? {label: ui(locale, 'customDisplays'), path: '/products/custom-displays'}
@@ -132,7 +133,7 @@ const breadcrumbJsonLd = {
     </nav>
 
     <div class="ph__grid">
-      <div class="ph__media" data-ph-gallery>
+      <div class:list={['ph__media', {'ph__media--with-rail': hasGalleryNavigation}]} data-ph-gallery>
         {hasMedia ? (
           <>
             {hasGalleryNavigation && (
@@ -203,6 +204,7 @@ const breadcrumbJsonLd = {
         {(defaultVariantSku || product.internalModel) && <p class="ph__status nums"><span data-product-sku>{defaultVariantSku}</span>{product.internalModel && <span class="ph__model">{product.internalModel}</span>}</p>}
         {product.productFamily?.title && <p class="eyebrow">{product.productFamily.title}</p>}
         {product.seriesTitle && <p class="eyebrow">{product.seriesTitle} {t('series')}</p>}
+        {isPartsProduct && !product.seriesTitle && !product.productFamily?.title && <p class="eyebrow">{product.productCategory?.title || ui(locale, 'partsAccessories')}</p>}
         <h1 class="ph__title">{productTitle}</h1>
         {product.summary && <p class="body-s ph__summary">{product.summary}</p>}
 
@@ -221,7 +223,7 @@ const breadcrumbJsonLd = {
           <div class="ph__config" data-config-kind="variant">
             <div class="ph__confighead">
               <p class="ph__configlabel">{t('Available variants')}</p>
-              {!gridCustomizationNote && <span class="ph__configval" data-config-value="variant">{defaultVariantLabel}</span>}
+              <span class="ph__configval" data-config-value="variant" hidden={Boolean(gridCustomizationNote)}>{defaultVariantLabel}</span>
             </div>
             <ul class="ph__pills">
               {variants.map((variant) => (
@@ -482,6 +484,7 @@ const breadcrumbJsonLd = {
 <style>
   .ph__crumbs {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     font-size: var(--text-body-s);
     color: var(--color-ink-400, #9a948a);
@@ -500,12 +503,12 @@ const breadcrumbJsonLd = {
   /* Media column: vertical thumbnail rail (left) + large main image (right). */
   .ph__media {
     position: relative;
-    padding-left: calc(88px + var(--space-3));
     /* Don't stretch to the grid row height (driven by the taller info card);
        stay at the main-image height so the absolutely-positioned rail (top:0/
        bottom:0) matches the image instead of overflowing past its bottom. */
     align-self: start;
   }
+  .ph__media--with-rail { padding-left: calc(88px + var(--space-3)); }
   /* Rail is absolutely positioned so its (tall) thumbnail list does NOT drive
      the media height — the main image defines the height, and the rail fills
      it (top:0 / bottom:0) and clips the overflow that the hover-scroll moves. */
@@ -776,7 +779,7 @@ const breadcrumbJsonLd = {
     }
     /* Mobile gallery: main image full-width on top, thumbnails become a
        horizontal swipeable strip below it (no left rail eating width). */
-    .ph__media {
+    .ph__media, .ph__media--with-rail {
       padding-left: 0;
       display: flex;
       flex-direction: column;
