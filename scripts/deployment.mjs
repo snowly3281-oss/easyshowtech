@@ -47,7 +47,9 @@ export async function verifyIndexability({origin, fetchFn = defaultFetch}) {
   if (sample) paths.push(...['es', 'fr', 'de', 'it'].map(locale => `/${locale}${sample}`))
   for (let index = 0; index < paths.length; index += 4) {
     await Promise.all(paths.slice(index, index + 4).map(async path => {
-      verifyProductInquiryMarkup(await read(path), path)
+      const page = await read(path)
+      verifyProductInquiryMarkup(page, path)
+      verifyProductOverviewMarkup(page, path)
     }))
   }
 }
@@ -60,6 +62,14 @@ export function verifyProductInquiryMarkup(html, path) {
       !/<dialog\b[^>]*\bid=["']quoteModal["']/i.test(html)) {
     throw new Error(`Product detail must use the standard RFQ and single-product quote interface: ${path}`)
   }
+}
+
+export function verifyProductOverviewMarkup(html, path) {
+  const sections = html.match(/<section\b[^>]*\sdata-product-glance(?=\s|=|>)[^>]*>[\s\S]*?<\/section>/gi) ?? []
+  if (sections.length !== 1 || !/<dt\b[^>]*\bglance__num\b[^>]*>\s*[^<\s][\s\S]*?<\/dt>/i.test(sections[0])) {
+    throw new Error(`Product detail must have a nonempty AT A GLANCE: ${path}`)
+  }
+  if (/<h2\b[^>]*\bmat__title\b/i.test(html)) throw new Error(`Product detail contains the retired standalone Materials section: ${path}`)
 }
 
 export async function verifyLegacyRedirects({origin, fetchFn = defaultFetch}) {
