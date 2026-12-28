@@ -144,3 +144,19 @@ export function detailList(values: string[] | null | undefined, facts: DisplayFa
     return true
   })
 }
+
+// Some legacy imported products have material text or MOQ numbers stored as
+// production time. Do not display units or invent a duration. A genuine
+// authored, non-corrupt lead time supersedes this presentation safeguard.
+export function productLeadTimeForDisplay(product: {sku?: string | null; productionLeadTime?: string | null}, t: (key: string)=>string = key=>key) {
+  const value=product.productionLeadTime?.trim()
+  if (!value) return null
+  const knownMisplaced: Record<string,string> = {
+    'ES-STL-20X30':'galvanized steel;850d pvc',
+    'ES-CHR-ALU-BK':'aluminum alloy;polyester fabric',
+  }
+  if (/^\d+(?:\s*[-–—]\s*\d+)?$/.test(value) || knownMisplaced[product.sku?.toUpperCase()??'']===normalized(value)) {
+    return t('Confirmed at quotation')
+  }
+  return value
+}

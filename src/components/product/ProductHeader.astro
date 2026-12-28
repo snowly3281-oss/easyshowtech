@@ -4,6 +4,7 @@ import { urlFor } from '../../sanity/image'
 import {stegaClean} from '@sanity/client/stega'
 import { formatPrice, getPricePresentation } from '../../lib/price'
 import QuoteModal from './QuoteModal.astro'
+import {productLeadTimeForDisplay} from '../../lib/productPresentation'
 import {localizedPath, type Locale} from '../../i18n/config'
 import {localizeCountDuration, staticUi} from '../../i18n/static'
 import {ui} from '../../i18n/ui'
@@ -43,7 +44,7 @@ const quoteHref =
 
 const stats = [
   { label: 'MOQ', value: product.moq == null ? null : localizeCountDuration(locale, String(product.moq)) },
-  { label: t('Lead time'), value: localizeCountDuration(locale, product.productionLeadTime) },
+  { label: t('Lead time'), value: localizeCountDuration(locale, productLeadTimeForDisplay(product, t)) },
   { label: t('Warranty'), value: localizeCountDuration(locale, product.warranty) },
 ].filter((s) => s.value)
 

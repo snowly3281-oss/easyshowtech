@@ -14,7 +14,8 @@
     "Key features": "Características principales",
     "Model specifications": "Especificaciones del modelo",
     "Selected variant specifications": "Especificaciones de la variante seleccionada",
-    "Size options": "Opciones de tamaño"
+    "Size options": "Opciones de tamaño",
+    "Confirmed at quotation": "Confirmado al cotizar"
   },
   "fr": {
     "Tents, backdrops, flags and display hardware for your next project.": "Tentes, fonds, drapeaux et structures d’exposition pour votre prochain projet.",
@@ -31,7 +32,8 @@
     "Key features": "Caractéristiques principales",
     "Model specifications": "Caractéristiques du modèle",
     "Selected variant specifications": "Caractéristiques de la variante sélectionnée",
-    "Size options": "Options de taille"
+    "Size options": "Options de taille",
+    "Confirmed at quotation": "Confirmé lors du devis"
   },
   "de": {
     "Tents, backdrops, flags and display hardware for your next project.": "Zelte, Hintergründe, Fahnen und Displaysysteme für Ihr nächstes Projekt.",
@@ -48,7 +50,8 @@
     "Key features": "Hauptmerkmale",
     "Model specifications": "Modellspezifikationen",
     "Selected variant specifications": "Spezifikationen der ausgewählten Variante",
-    "Size options": "Größenoptionen"
+    "Size options": "Größenoptionen",
+    "Confirmed at quotation": "Bestätigung bei Angebotserstellung"
   },
   "it": {
     "Tents, backdrops, flags and display hardware for your next project.": "Gazebo, fondali, bandiere e strutture espositive per il tuo prossimo progetto.",
@@ -65,6 +68,7 @@
     "Key features": "Caratteristiche principali",
     "Model specifications": "Specifiche del modello",
     "Selected variant specifications": "Specifiche della variante selezionata",
-    "Size options": "Opzioni di misura"
+    "Size options": "Opzioni di misura",
+    "Confirmed at quotation": "Confermato in fase di preventivo"
   }
 }
