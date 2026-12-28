@@ -1,5 +1,7 @@
 import {legacyRedirects} from '../src/data/legacyRedirects.ts'
 import {pathToFileURL} from 'node:url'
+import {readFile, readdir} from 'node:fs/promises'
+import {join} from 'node:path'
 
 export const solutionSlugs = [
   'wedding-party', 'events-trade-shows', 'photography-film',
@@ -72,6 +74,76 @@ export function verifyProductOverviewMarkup(html, path) {
   if (/<h2\b[^>]*\bmat__title\b/i.test(html)) throw new Error(`Product detail contains the retired standalone Materials section: ${path}`)
 }
 
+// Validate a published product list independently of the product templates.
+// Only accept site-relative, safe catalogue routes; categories are not passed
+// from the Sanity product query.
+export function productManifestPaths(paths) {
+  if (!Array.isArray(paths) || !paths.length) throw new Error('Product release manifest is empty.')
+  const normalized = paths.map(path => {
+    if (typeof path !== 'string' || !/^\/products\/(?:[a-zA-Z0-9_-]+\/){0,2}[a-zA-Z0-9_-]+\/?$/.test(path))
+      throw new Error(`Invalid product path in release manifest: ${path}`)
+    return path.replace(/\/$/, '') + '/'
+  })
+  return [...new Set(normalized)].sort()
+}
+
+export function verifyProductReleaseMarkup(html, path, release) {
+  verifyProductInquiryMarkup(html, path)
+  verifyProductOverviewMarkup(html, path)
+  // Match only the actual rendered header, not scripts or legacy translation
+  // dictionaries. A valid deployment marker alone cannot prove a fresh PDP.
+  const headers = [...html.matchAll(/<section\b[^>]*\sdata-product-release="([^"]+)"[^>]*>/gi)]
+  if (headers.length !== 1 || headers[0][1] !== release) {
+    throw new Error(`Product detail has a stale or missing release identity: ${path}`)
+  }
+  const visible = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+  if (/coral\s*pilates|Coral\s+(?:confirms|confirma|confirme|bestätigt|conferma)\b/i.test(visible)) {
+    throw new Error(`Product detail contains retired brand copy: ${path}`)
+  }
+  const groups = [...visible.matchAll(/<h3\b[^>]*\bclass="[^"]*\bspecgroup__label\b[^"]*"[^>]*>([\s\S]*?)<\/h3>/gi)]
+    .map(match => match[1].replace(/<[^>]*>/g, '').trim().replace(/\s+/g, ' ').toLowerCase())
+  if (groups.length !== new Set(groups).size) throw new Error(`Product detail contains duplicate specification headings: ${path}`)
+}
+
+export async function verifyProductArtifact({paths, release, root = 'dist/client'}) {
+  const products = productManifestPaths(paths)
+  const expected = new Set(products)
+  for (const path of products) {
+    let html
+    try { html = await readFile(join(root, path.slice(1), 'index.html'), 'utf8') }
+    catch (error) {
+      if (error.code !== 'ENOENT') throw error
+      try { html = await readFile(join(root, path.slice(1, -1) + '.html'), 'utf8') }
+      catch (error) { throw new Error(`Expected published product missing from build: ${path}`, {cause: error}) }
+    }
+    verifyProductReleaseMarkup(html, path, release)
+  }
+  // If the catalogue changed between the preflight query and build, fail
+  // safely rather than releasing products that were not in the test manifest.
+  for (const entry of await readdir(join(root, 'products'), {recursive: true, withFileTypes: true})) {
+    if (!entry.isFile() || !entry.name.endsWith('.html')) continue
+    const file = join(entry.parentPath, entry.name)
+    const html = await readFile(file, 'utf8')
+    if (!/<section\b[^>]*\sdata-product-release="/i.test(html)) continue
+    const path = '/' + file.slice(root.replace(/\/$/, '').length + 1).replace(/(?:\/index)?\.html$/, '/')
+    if (!expected.has(path)) throw new Error(`Product catalogue changed during build; rebuild before publishing: ${path}`)
+  }
+  return products.length
+}
+
+export async function verifyProductPages({origin, paths, release, fetchFn = defaultFetch}) {
+  const english = productManifestPaths(paths)
+  const all = english.flatMap(path => ['', '/es', '/fr', '/de', '/it'].map(prefix => prefix + path))
+  for (let index = 0; index < all.length; index += 10) {
+    await Promise.all(all.slice(index, index + 10).map(async path => {
+      const response = await fetchFn(new URL(path, origin), {redirect: 'manual', headers: {'Cache-Control': 'no-cache'}})
+      if (response.status !== 200) throw new Error(`Published product detail must return 200: ${path} (HTTP ${response.status})`)
+      verifyProductReleaseMarkup(await response.text(), path, release)
+    }))
+  }
+  return all.length
+}
+
 export async function verifyLegacyRedirects({origin, fetchFn = defaultFetch}) {
   for (const [path, destination] of Object.entries(legacyRedirects)) {
     const response = await fetchFn(new URL(`${path}/`, origin), {redirect: 'manual'})
@@ -106,7 +178,7 @@ export async function verifyPartsRedirects({origin, fetchFn = defaultFetch}) {
   }
 }
 
-export async function verifyDeployment({commit, runId, baseUrl = 'https://easyshowtech.com', attempts = 24, fetchFn = defaultFetch, sleep = delay, log = console.log}) {
+export async function verifyDeployment({commit, runId, productPaths, baseUrl = 'https://easyshowtech.com', attempts = 24, fetchFn = defaultFetch, sleep = delay, log = console.log}) {
   if (!/^[a-f0-9]{40}$/.test(commit ?? '')) throw new Error('Expected a full Git commit SHA.')
   const origin = new URL(baseUrl)
   if (origin.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(origin.hostname)) throw new Error('Deployment checks require HTTPS.')
@@ -125,6 +197,10 @@ export async function verifyDeployment({commit, runId, baseUrl = 'https://easysh
         if (!page.ok || !(await page.text()).includes('<h1')) throw new Error(`Solution page failed verification: ${slug}`)
       }
       await verifyIndexability({origin, fetchFn})
+      if (productPaths) {
+        const count = await verifyProductPages({origin, paths: productPaths, release: `${commit}:${runId}`, fetchFn})
+        log(`Verified ${count} published product details across all five locales.`)
+      }
       await verifyLegacyRedirects({origin, fetchFn})
       await verifyPartsRedirects({origin, fetchFn})
       log(`Verified ${origin.origin}: ${commit.slice(0, 12)} (${solutionSlugs.length} solution pages).`)
@@ -166,10 +242,16 @@ export async function waitForWorkflow({repository, commit, fetchFn = defaultFetc
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [command, commit, value] = process.argv.slice(2)
-    if (command === 'verify') await verifyDeployment({commit, runId: value})
+    const manifest = process.env.PRODUCT_PAGE_MANIFEST
+    const productPaths = manifest ? JSON.parse(await readFile(manifest, 'utf8')) : undefined
+    if (command === 'artifact') {
+      const count = await verifyProductArtifact({paths: productPaths, release: `${commit}:${value}`})
+      console.log(`Verified ${count} English product details in the build artifact.`)
+    }
+    else if (command === 'verify') await verifyDeployment({commit, runId: value, productPaths})
     else if (command === 'wait') {
       const run = await waitForWorkflow({repository: value, commit})
       await verifyDeployment({commit, runId: run.id})
-    } else throw new Error('Usage: node scripts/deployment.mjs verify SHA [RUN_ID] | wait SHA OWNER/REPO')
+    } else throw new Error('Usage: node scripts/deployment.mjs artifact SHA RUN_ID | verify SHA [RUN_ID] | wait SHA OWNER/REPO')
   } catch (error) { console.error(error.message); process.exitCode = 1 }
 }

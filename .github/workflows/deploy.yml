@@ -47,7 +47,10 @@ jobs:
       - name: Test deployment checks
         run: npm run test:deployment
       - name: Refuse empty or inaccessible published content
-        run: npm run content:check
+        run: |
+          export PRODUCT_PAGE_MANIFEST="$RUNNER_TEMP/easyshow-product-pages.json"
+          echo "PRODUCT_PAGE_MANIFEST=$PRODUCT_PAGE_MANIFEST" >> "$GITHUB_ENV"
+          npm run content:check
       - name: Build the website and Studio before publishing either
         run: |
           npm run build
@@ -57,6 +60,7 @@ jobs:
           test -f dist/server/entry.mjs
           test -f dist/server/wrangler.json
           node -e 'const fs=require("node:fs"); const m=JSON.parse(fs.readFileSync("dist/client/deployment.json", "utf8")); if(m.commit!==process.env.PUBLIC_DEPLOY_COMMIT || m.runId!==process.env.PUBLIC_DEPLOY_RUN_ID) process.exit(1)'
+          node scripts/deployment.mjs artifact "$PUBLIC_DEPLOY_COMMIT" "$PUBLIC_DEPLOY_RUN_ID"
       - name: Deploy Sanity Studio
         working-directory: studio
         run: npx sanity deploy --no-build --yes

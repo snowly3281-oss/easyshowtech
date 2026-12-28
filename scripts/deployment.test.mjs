@@ -209,3 +209,65 @@ test('variant size overview summarises all authored options, never a default siz
   product.variants[1].sizeLabel=''
   assert.ok(!glanceFacts(product).some(row=>row.label==='Size options'))
 })
+
+test('product release manifest includes all product route designs, excludes unsafe paths', async () => {
+  const {productManifestPaths} = await import('./deployment.mjs')
+  assert.deepEqual(productManifestPaths(['/products/legacy', '/products/custom-flags/a/', '/products/parts-accessories/tools/b', '/products/hardware/frames/c/', '/products/legacy/']), [
+    '/products/custom-flags/a/', '/products/hardware/frames/c/', '/products/legacy/', '/products/parts-accessories/tools/b/',
+  ])
+  for (const input of [[], ['/products'], ['/products/../about'], ['https://example.com/products/x'], ['/products/x?query=1']]) {
+    assert.throws(() => productManifestPaths(input), /manifest|Invalid/)
+  }
+})
+
+const productRelease = sha+':42'
+const releasedPdp = `<section data-product-release="${productRelease}"><button data-rfq-live-options data-rfq-add></button><a data-quote-cta></a><dialog id="quoteModal"></dialog></section><section data-product-glance><dt class="glance__num">10</dt></section><h3 class="specgroup__label">Materials</h3>`
+
+test('release validation detects a stale PDP even if deployment.json is current, old branding and duplicate detail sections', async () => {
+  const {verifyProductReleaseMarkup} = await import('./deployment.mjs')
+  assert.doesNotThrow(() => verifyProductReleaseMarkup(releasedPdp+'<script>"Coral confirms final compatibility before quotation."</script>', '/products/new/', productRelease))
+  for (const [html, error] of [
+    [releasedPdp.replace(sha, 'b'.repeat(40)), /stale or missing release/],
+    [releasedPdp.replace('data-product-release', 'data-other'), /stale or missing release/],
+    [releasedPdp+'<p>Coral confirms final compatibility before quotation.</p>', /retired brand/],
+    [releasedPdp+'<p>Coral confirme la compatibilité finale avant le devis.</p>', /retired brand/],
+    [releasedPdp+'<img alt="CoralPilates">', /retired brand/],
+    [releasedPdp+'<h3 class="specgroup__label">Materials</h3>', /duplicate specification headings/],
+  ]) assert.throws(() => verifyProductReleaseMarkup(html, '/products/new/', productRelease), error)
+})
+
+test('build verification requires every intended product, including newly published accessories', async () => {
+  const {verifyProductArtifact} = await import('./deployment.mjs')
+  const {mkdtemp, mkdir, writeFile, rm} = await import('node:fs/promises')
+  const {tmpdir} = await import('node:os')
+  const {join} = await import('node:path')
+  const root = await mkdtemp(join(tmpdir(), 'product-artifacts-'))
+  try {
+    const a = '/products/new-example/'
+    const b = '/products/parts-accessories/tools/new-anchor-kit/'
+    for (const path of [a,b]) await mkdir(join(root,path), {recursive:true})
+    await writeFile(join(root,a,'index.html'), releasedPdp)
+    await assert.rejects(verifyProductArtifact({paths:[a,b],release:productRelease,root}), /missing from build/)
+    await writeFile(join(root,b,'index.html'), '<section data-parts-product-detail>Old</section>')
+    await assert.rejects(verifyProductArtifact({paths:[a,b],release:productRelease,root}), /standard RFQ/)
+    await writeFile(join(root,b,'index.html'), releasedPdp)
+    assert.equal(await verifyProductArtifact({paths:[a,b],release:productRelease,root}), 2)
+    await assert.rejects(verifyProductArtifact({paths:[a],release:productRelease,root}), /changed during build/)
+  } finally { await rm(root,{recursive:true,force:true}) }
+})
+
+test('release checks every published product in all supported locales, not only a parts sample', async () => {
+  const {verifyProductPages} = await import('./deployment.mjs')
+  const paths = ['/products/custom-flags/new/', '/products/parts-accessories/tools/anchor/', '/products/legacy/']
+  const visited = []
+  const origin = new URL('https://easyshowtech.com')
+  const fetchFn = async url => {
+    visited.push(url.pathname)
+    return {status:200,text: async () => releasedPdp}
+  }
+  assert.equal(await verifyProductPages({origin,paths,release:productRelease,fetchFn}),15)
+  assert.deepEqual(visited.sort(), paths.flatMap(path=>['','/es','/fr','/de','/it'].map(prefix=>prefix+path)).sort())
+  await assert.rejects(verifyProductPages({origin,paths,release:productRelease,fetchFn:async url=>({
+    status:200,text: async()=>url.pathname==='/it/products/parts-accessories/tools/anchor/'?releasedPdp.replace('data-product-release','data-other'):releasedPdp,
+  })}), /stale or missing release identity/)
+})

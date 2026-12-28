@@ -1,4 +1,8 @@
 import {createClient} from '@sanity/client'
+import {writeFile} from 'node:fs/promises'
+import {productPathsQuery} from '../src/sanity/queries/products.ts'
+import {productDetailPath} from '../src/lib/productRoutes.ts'
+import {productManifestPaths} from './deployment.mjs'
 
 try { process.loadEnvFile() } catch (error) { if (error.code !== 'ENOENT') throw error }
 
@@ -17,6 +21,15 @@ try {
     "services": count(*[_type == "service" && isActive == true && coalesce(language, "en") == "en"])
   }`)
   if (Object.values(counts).some(count => count < 1)) throw new Error('Published catalogue is empty or inaccessible. Configure the server-side SANITY_READ_TOKEN; do not deploy empty output.')
+  // Capture expected product URLs independently of rendered HTML, so a missing
+  // page or a page accidentally rendered as a category cannot evade validation.
+  if (process.env.PRODUCT_PAGE_MANIFEST) {
+    const products = await client.fetch(productPathsQuery, {language: 'en'})
+    const paths = productManifestPaths(products.map(product => productDetailPath(product)))
+    if (paths.length !== products.length) throw new Error('Duplicate active product route; check the catalogue before publishing.')
+    await writeFile(process.env.PRODUCT_PAGE_MANIFEST, JSON.stringify(paths))
+    console.log(`Product release manifest: ${paths.length} published products.`)
+  }
   console.log(`Published content accessible: ${counts.products} products, ${counts.solutions} solutions, ${counts.services} services.`)
 } catch (error) {
   // Never dump request objects: they can contain authorization headers.

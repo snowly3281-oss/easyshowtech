@@ -121,7 +121,7 @@ const breadcrumbJsonLd = {
 }
 ---
 
-<section class="section ph">
+<section class="section ph" data-product-release={`${import.meta.env.PUBLIC_DEPLOY_COMMIT || 'local'}:${import.meta.env.PUBLIC_DEPLOY_RUN_ID || 'local'}`}>
   <div class="container">
     <nav class="ph__crumbs nums" aria-label={t('Breadcrumb')}>
       {breadcrumbs.map((item, index) => <>
