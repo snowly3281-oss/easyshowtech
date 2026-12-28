@@ -28,7 +28,7 @@
     "db:migrate:remote": "wrangler d1 migrations apply coral-inquiries --remote",
     "publish:site": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/publish-site.ps1",
     "publish:check": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/publish-site.ps1 -CheckOnly",
-    "test:deployment": "node --test scripts/deployment.test.mjs",
+    "test:deployment": "node --test scripts/deployment.test.mjs studio/scripts/product-import-validation.test.mjs",
     "content:check": "node scripts/check-published-content.mjs"
   },
   "dependencies": {

@@ -271,3 +271,18 @@ test('release checks every published product in all supported locales, not only 
     status:200,text: async()=>url.pathname==='/it/products/parts-accessories/tools/anchor/'?releasedPdp.replace('data-product-release','data-other'):releasedPdp,
   })}), /stale or missing release identity/)
 })
+
+test('legacy erroneous lead times are never displayed as materials or unitless quantities; real timings unchanged', async () => {
+  const {productLeadTimeForDisplay}=await import('../src/lib/productPresentation.ts')
+  for (const product of [
+    {sku:'ES-STL-20X30',productionLeadTime:'Galvanized steel;850D PVC'},
+    {sku:'ES-CHR-ALU-BK',productionLeadTime:'Aluminum alloy;Polyester fabric'},
+    {sku:'ES-BD-10X10',productionLeadTime:'200'},
+    {sku:'ES-FLG-TD-L',productionLeadTime:'100'},
+    {sku:'ES-SGN-AC-4X8',productionLeadTime:'50'},
+  ]) assert.equal(productLeadTimeForDisplay(product),'Confirmed at quotation')
+  assert.equal(productLeadTimeForDisplay({sku:'ES-STL-20X30',productionLeadTime:'15-21 days'}),'15-21 days')
+  assert.equal(productLeadTimeForDisplay({productionLeadTime:'Confirm after artwork approval and order details'}),'Confirm after artwork approval and order details')
+  assert.equal(productLeadTimeForDisplay({productionLeadTime:''}),null)
+  assert.equal(productLeadTimeForDisplay({productionLeadTime:'200'},()=> 'localized'),'localized')
+})
