@@ -72,7 +72,7 @@ const english: Record<UiKey, string> = {
   customDisplays: "Custom Displays",
   hardwareFrames: "Hardware & Frames",
   bySeries: "Products catalog",
-  byService: "Printing Service",
+  byService: "Printing Services",
   tabProductsCatalog: "Products catalog",
   tabPrintingService: "Printing Service",
   tabPartsAccessories: "Parts & accessories",

@@ -20,7 +20,7 @@ export const headerNavigationQuery = defineQuery(`{
   "services": *[
     _type == "service" &&
     coalesce(language, "en") == $language &&
-    isActive == true
+    isActive == true && coalesce(showInServiceMenu, true) == true
   ] | order(sortOrder asc, title asc){ _id, title, "slug": slug.current, shortDescription },
   "productCategories": *[
     _type == "productCategory" &&

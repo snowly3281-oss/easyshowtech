@@ -40,6 +40,7 @@ export const service = defineType({
     },
   ],
   fields: [
+    defineField({name: "showInServiceMenu", title: "显示在服务菜单和列表", type: "boolean", group: "content", initialValue: true, description: "关闭后保留服务详情页，但从导航、服务列表和首页服务卡片隐藏。"}),
     defineField({
       name: "title",
       title: "服务名称",

@@ -5,7 +5,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import { sanityClient } from '../../sanity/client'
 import { printingServiceBySlugQuery, printingServiceListQuery } from '../../sanity/queries/displayCatalog'
-import { fetchLocalized } from '../../i18n/config'
+import { fetchLocalized, localizedPath } from '../../i18n/config'
 import { siteSettings } from '../../config/site'
 import type { Locale } from '../../i18n/config'
 import { urlFor } from '../../sanity/image'
@@ -78,6 +78,12 @@ const heroImageUrl = slug === 'custom-logo-printing'
             </div>
           )}
 
+          {slug === 'custom-fabric-printing' && (
+            <p>Learn about <a href={localizedPath('/printing-services/dye-sublimation-printing', locale)}>dye-sublimation printing</a> or <a href={localizedPath('/printing-services/custom-logo-printing', locale)}>logo printing for your graphics</a>.</p>
+          )}
+          {['large-format-printing', 'dye-sublimation-printing', 'custom-logo-printing'].includes(slug) && (
+            <p>Explore <a href={localizedPath('/printing-services/custom-fabric-printing', locale)}>Custom Fabric Printing</a> and <a href={localizedPath('/printing-services/artwork-design-setup', locale)}>Artwork Design &amp; Print Setup</a>.</p>
+          )}
           {service.benefits && service.benefits.length > 0 && (
             <div class="ps-section">
               <h2>Key Benefits</h2>

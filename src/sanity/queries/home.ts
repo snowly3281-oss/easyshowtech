@@ -108,7 +108,7 @@ export const homeServicesQuery = defineQuery(`
   *[
     _type == "service" &&
     coalesce(language, "en") == $language &&
-    isActive == true
+    isActive == true && coalesce(showInServiceMenu, true) == true
   ] | order(sortOrder asc, title asc){
     _id,
     title,

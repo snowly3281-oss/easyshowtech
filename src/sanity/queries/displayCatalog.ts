@@ -13,6 +13,7 @@ export const printingServiceListQuery = defineQuery(`
     title,
     "slug": slug.current,
     shortDescription,
+    showInServiceMenu,
     "cardImage": cardImage{ asset, alt },
   }
 `)
