@@ -5,7 +5,7 @@ import {urlFor} from "../sanity/image";
 import {buildArticleHeadings} from "../lib/article";
 import {localizedPath, resolveLocale, type Locale} from "../i18n/config";
 import {staticUi} from "../i18n/static";
-import {productDetailPath} from "../lib/productRoutes";
+import {productPagePath} from "../lib/productRoutes";
 
 interface Props {
   value?: unknown[] | null;
@@ -66,7 +66,7 @@ function internalHref(reference: RecordValue | null | undefined) {
   if (reference._type === "sitePage") return localizedPath(reference.route || "", locale);
   const slug = reference.slug;
   if (!slug) return "";
-  if (reference._type === "product") return localizedPath(productDetailPath(reference), locale);
+  if (reference._type === "product") return productPagePath(reference, locale);
   if (reference._type === "solution") return localizedPath(`/solutions/${slug}`, locale);
   if (reference._type === "post") return localizedPath(`/resources/${slug}`, locale);
   return "";
@@ -86,7 +86,7 @@ function renderTableCell(value: unknown) {
 function renderCta(cta: RecordValue | null | undefined, className: string) {
   const href = ctaHref(cta);
   if (!href || !uriLooksSafe(href)) return "";
-  const targetHref = href.startsWith("/") ? localizedPath(href, locale) : href;
+  const targetHref = cta?.internal?._type === "product" ? href : href.startsWith("/") ? localizedPath(href, locale) : href;
   return `<a class="${className}" href="${esc(targetHref)}">${esc(cta?.label || t("Learn more"))}</a>`;
 }
 
@@ -328,7 +328,7 @@ const html =
                       if (!product?.slug) return "";
                       const src = imageUrl(product.mainImage, 520);
                       const size = imageSizeAttributes(product.mainImage, 520);
-                      return `<a class="pt-product" href="${esc(localizedPath(productDetailPath(product), locale))}">
+                      return `<a class="pt-product" href="${esc(productPagePath(product, locale))}">
                         ${src ? `<img src="${esc(src)}" alt="${esc(product.mainImage?.alt || product.title)}"${size} loading="lazy" decoding="async" />` : ""}
                         <span>
                           <small>${esc(product.sku)}</small>

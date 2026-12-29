@@ -105,9 +105,77 @@ export function verifyProductReleaseMarkup(html, path, release) {
   if (groups.length !== new Set(groups).size) throw new Error(`Product detail contains duplicate specification headings: ${path}`)
 }
 
-export async function verifyProductArtifact({paths, release, root = 'dist/client'}) {
+// Verify the real emitted HTML, not just the route helper. Each hreflang
+// target is also fetched with redirect: manual by verifyProductPages below.
+const SEO_LOCALES = ['en', 'es', 'fr', 'de', 'it']
+export function verifyProductSeoMarkup(html, path, origin = new URL('https://easyshowtech.com')) {
+  const expected = new URL(path, origin).href
+  const english = path.replace(/^\/(?:es|fr|de|it)(?=\/)/, '')
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? ''
+  const attributes = tag => Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*["']([^"']*)["']/g)].map(match => [match[1].toLowerCase(), match[2]]))
+  const links = [...head.matchAll(/<link\b[^>]*>/gi)].map(match => attributes(match[0]))
+  const metas = [...head.matchAll(/<meta\b[^>]*>/gi)].map(match => attributes(match[0]))
+  const canonicals = links.filter(link => link.rel === 'canonical')
+  if (canonicals.length !== 1 || canonicals[0].href !== expected) {
+    throw new Error(`Product canonical must equal the public route: ${path}; found ${canonicals.map(link => link.href).join(', ')}`)
+  }
+  const ogUrls = metas.filter(meta => meta.property === 'og:url')
+  if (ogUrls.length !== 1 || ogUrls[0].content !== expected) throw new Error(`Product og:url must equal canonical: ${path}`)
+  const alternates = links.filter(link => link.rel === 'alternate' && link.hreflang)
+  const targets = [...SEO_LOCALES, 'x-default']
+  if (alternates.length !== targets.length || targets.some(locale => {
+    const target = new URL((locale === 'en' || locale === 'x-default' ? '' : '/' + locale) + english, origin).href
+    const found = alternates.filter(link => link.hreflang === locale)
+    return found.length !== 1 || found[0].href !== target
+  })) throw new Error(`Product hreflang targets must agree with the five public routes: ${path}`)
+  const jsonLd = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map(match => JSON.parse(match[1]))
+  const product = jsonLd.find(item => ['Product', 'ProductGroup'].includes(item['@type']))
+  const breadcrumb = jsonLd.find(item => item['@type'] === 'BreadcrumbList')
+  if (product?.url !== expected || breadcrumb?.itemListElement?.at(-1)?.item !== expected) {
+    throw new Error(`Product structured data URLs must equal canonical: ${path}`)
+  }
+  if (product['@type'] === 'ProductGroup' && product.hasVariant?.some(variant => {
+    const url = new URL(variant.url, origin)
+    return url.origin + url.pathname !== expected || !url.searchParams.get('variant')
+  })) throw new Error(`Product variant URLs must retain the canonical route and selected SKU: ${path}`)
+  return {noIndex: metas.some(meta => ['robots', 'googlebot'].includes(meta.name) && /noindex|none/i.test(meta.content ?? ''))}
+}
+
+// Catalogue cards, breadcrumbs and related-product links must not send buyers
+// or crawlers through a trailing-slash redirect. Only check known PDP routes,
+// so intentionally different links (e.g. contact, filtering or legacy pages)
+// are unaffected.
+export function verifyProductNavigationMarkup(html, path, productPaths, origin = new URL('https://easyshowtech.com')) {
+  const known = new Set(productPaths)
+  for (const match of html.matchAll(/<a\b[^>]*\shref=["']([^"']+)["'][^>]*>/gi)) {
+    let url
+    try { url = new URL(match[1], new URL(path, origin)) } catch { continue }
+    if (url.origin !== origin.origin || url.pathname.endsWith('/')) continue
+    const english = url.pathname.replace(/^\/(?:es|fr|de|it)(?=\/)/, '') + '/'
+    if (known.has(english)) throw new Error(`Internal product link points to a redirecting URL: ${path} → ${url.pathname}`)
+  }
+}
+
+async function verifyProductSitemap(root, indexedPaths, origin) {
+  const index = await readFile(join(root, 'sitemap-index.xml'), 'utf8')
+  const maps = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => new URL(match[1]))
+  if (!maps.length || maps.some(url => url.origin !== origin.origin)) throw new Error('Product sitemap index must use the production domain')
+  const listed = new Set()
+  for (const map of maps) {
+    const xml = await readFile(join(root, map.pathname.slice(1)), 'utf8')
+    for (const loc of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) listed.add(loc[1])
+  }
+  for (const [path, noIndex] of indexedPaths) {
+    const expected = new URL(path, origin).href
+    if (listed.has(expected.slice(0, -1))) throw new Error(`Sitemap contains redirecting product URL: ${path}`)
+    if (listed.has(expected) === noIndex) throw new Error(`Product sitemap/indexability mismatch: ${path}`)
+  }
+}
+
+export async function verifyProductArtifact({paths, release, root = 'dist/client', origin = new URL('https://easyshowtech.com')}) {
   const products = productManifestPaths(paths)
   const expected = new Set(products)
+  const indexedPaths = new Map()
   for (const path of products) {
     let html
     try { html = await readFile(join(root, path.slice(1), 'index.html'), 'utf8') }
@@ -117,6 +185,7 @@ export async function verifyProductArtifact({paths, release, root = 'dist/client
       catch (error) { throw new Error(`Expected published product missing from build: ${path}`, {cause: error}) }
     }
     verifyProductReleaseMarkup(html, path, release)
+    indexedPaths.set(path, verifyProductSeoMarkup(html, path, origin).noIndex)
   }
   // If the catalogue changed between the preflight query and build, fail
   // safely rather than releasing products that were not in the test manifest.
@@ -124,10 +193,12 @@ export async function verifyProductArtifact({paths, release, root = 'dist/client
     if (!entry.isFile() || !entry.name.endsWith('.html')) continue
     const file = join(entry.parentPath, entry.name)
     const html = await readFile(file, 'utf8')
-    if (!/<section\b[^>]*\sdata-product-release="/i.test(html)) continue
     const path = '/' + file.slice(root.replace(/\/$/, '').length + 1).replace(/(?:\/index)?\.html$/, '/')
+    verifyProductNavigationMarkup(html, path, products, origin)
+    if (!/<section\b[^>]*\sdata-product-release="/i.test(html)) continue
     if (!expected.has(path)) throw new Error(`Product catalogue changed during build; rebuild before publishing: ${path}`)
   }
+  await verifyProductSitemap(root, indexedPaths, origin)
   return products.length
 }
 
@@ -138,7 +209,10 @@ export async function verifyProductPages({origin, paths, release, fetchFn = defa
     await Promise.all(all.slice(index, index + 10).map(async path => {
       const response = await fetchFn(new URL(path, origin), {redirect: 'manual', headers: {'Cache-Control': 'no-cache'}})
       if (response.status !== 200) throw new Error(`Published product detail must return 200: ${path} (HTTP ${response.status})`)
-      verifyProductReleaseMarkup(await response.text(), path, release)
+      const html = await response.text()
+      verifyProductReleaseMarkup(html, path, release)
+      verifyProductSeoMarkup(html, path, origin)
+      verifyProductNavigationMarkup(html, path, english, origin)
     }))
   }
   return all.length

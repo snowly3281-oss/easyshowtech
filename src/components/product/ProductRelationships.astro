@@ -1,11 +1,11 @@
 ---
 import { localizedPath, type Locale } from '../../i18n/config'
 import { ui } from '../../i18n/ui'
-import { productDetailPath } from '../../lib/productRoutes'
+import { productPagePath } from '../../lib/productRoutes'
 
 interface Props { product: any; locale?: Locale }
 const { product, locale = 'en' } = Astro.props as Props
-const relationUrl = (entry: any) => entry?.slug ? localizedPath(productDetailPath(entry), locale) : '#'
+const relationUrl = (entry: any) => entry?.slug ? productPagePath(entry, locale) : '#'
 const accessories = [...(product.relatedAccessories ?? []), ...(product.accessories ?? [])]
   .filter((entry: any) => entry?.slug)
   .filter((entry: any, index: number, all: any[]) => all.findIndex((candidate) => candidate._id === entry._id || candidate.slug === entry.slug) === index)

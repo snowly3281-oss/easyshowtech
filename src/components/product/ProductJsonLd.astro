@@ -65,6 +65,7 @@ const jsonLd: Record<string, unknown> = hasCompleteProductGroup
   : {
       '@context': 'https://schema.org',
       '@type': 'Product',
+      url: pageUrl.toString(),
     }
 
 if (!hasCompleteProductGroup) {

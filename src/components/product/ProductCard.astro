@@ -1,9 +1,9 @@
 ---
 import type { ProductCardData, SiteSettingsData } from '../../sanity/content'
-import { localizedPath, type Locale } from '../../i18n/config'
+import { type Locale } from '../../i18n/config'
 import { ui, uiFormat } from '../../i18n/ui'
 import { formatPrice, getPricePresentation } from '../../lib/price'
-import { productDetailPath } from '../../lib/productRoutes'
+import { productPagePath } from '../../lib/productRoutes'
 import MediaBox from './MediaBox.astro'
 import {stegaClean} from '@sanity/client/stega'
 
@@ -48,11 +48,11 @@ const addedLabel = uiFormat(locale, 'addedProductToRfq', {
 >
   <a
     class="card__link"
-    href={localizedPath(productDetailPath({
+    href={productPagePath({
       slug: product.slug,
       productType: product.productType,
       productCategorySlug: product.productCategorySlug,
-    }), locale)}
+    }, locale)}
   >
     <div class:list={[
       'card__media',

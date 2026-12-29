@@ -223,6 +223,53 @@ test('product release manifest includes all product route designs, excludes unsa
 const productRelease = sha+':42'
 const releasedPdp = `<section data-product-release="${productRelease}"><button data-rfq-live-options data-rfq-add></button><a data-quote-cta></a><dialog id="quoteModal"></dialog></section><section data-product-glance><dt class="glance__num">10</dt></section><h3 class="specgroup__label">Materials</h3>`
 
+const seoMarkup = path => {
+  const origin = 'https://easyshowtech.com'
+  const english = path.replace(/^\/(es|fr|de|it)(?=\/)/, '')
+  const canonical = origin + path
+  const alternates = ['en','es','fr','de','it','x-default'].map(locale => `<link rel="alternate" hreflang="${locale}" href="${origin}${['en','x-default'].includes(locale)?'':'/'+locale}${english}">`).join('')
+  return `<head><link rel="canonical" href="${canonical}"><meta property="og:url" content="${canonical}">${alternates}</head><script type="application/ld+json">${JSON.stringify({'@type':'Product',url:canonical})}</script><script type="application/ld+json">${JSON.stringify({'@type':'BreadcrumbList',itemListElement:[{item:canonical}]})}</script>`
+}
+const seoPdp = path => seoMarkup(path) + releasedPdp
+
+test('stable product routes and direct public URLs for every locale and catalogue type', async () => {
+  const {productDetailPath,productPagePath,cataloguePagePath,productCanonicalUrl} = await import('../src/lib/productRoutes.ts')
+  const rows = [
+    [{slug:'legacy'}, '/products/legacy'],
+    [{slug:'tent',productType:'customDisplay',productCategorySlug:'custom-canopy-tents'},'/products/custom-canopy-tents/tent'],
+    [{slug:'frame',productType:'hardware',categorySlug:'aluminum-tent-frames'},'/products/hardware/aluminum-tent-frames/frame'],
+    [{slug:'strap',productType:'partAccessory',categorySlug:'tools'},'/products/parts-accessories/tools/strap'],
+    [{slug:'x',productType:'customDisplay',categorySlug:'hardware'},'/products/custom-displays/hardware/x'],
+  ]
+  const base = new URL('https://easyshowtech.com')
+  for (const [product,route] of rows) {
+    assert.equal(productDetailPath(product),route)
+    for (const locale of ['en','es','fr','de','it']) {
+      const expected = (locale==='en'?'':'/'+locale)+route+'/'
+      assert.equal(productPagePath(product,locale),expected)
+      assert.equal(cataloguePagePath(expected,locale),expected)
+      assert.equal(productCanonicalUrl(product,locale,base),base.origin+expected)
+      assert.equal(productCanonicalUrl(product,locale,base,base.origin+expected.slice(0,-1)+'?utm=example'),base.origin+expected)
+    }
+  }
+  assert.equal(productCanonicalUrl({slug:'x'},'en',base,'https://example.com/page'),'https://example.com/page')
+})
+test('SEO verification rejects redirected canonical, duplicate/incorrect alternates, social URLs and structured data drift', async () => {
+  const {verifyProductSeoMarkup} = await import('./deployment.mjs')
+  const path = '/fr/products/hardware/frames/a/'
+  const html = seoPdp(path)
+  assert.doesNotThrow(()=>verifyProductSeoMarkup(html,path))
+  assert.throws(()=>verifyProductSeoMarkup(html.replace('href="https://easyshowtech.com'+path+'"','href="https://easyshowtech.com'+path.slice(0,-1)+'"'),path), /canonical/)
+  assert.throws(()=>verifyProductSeoMarkup(html.replace('hreflang="es"','hreflang="en"'),path), /hreflang/)
+  assert.throws(()=>verifyProductSeoMarkup(html.replace('property="og:url" content="https://easyshowtech.com'+path+'"','property="og:url" content="https://wrong.example/"'),path), /og:url/)
+  assert.throws(()=>verifyProductSeoMarkup(html.replace('"url":"https://easyshowtech.com'+path+'"','"url":"https://easyshowtech.com/"'),path), /structured data/)
+})
+test('known internal PDP links preserve direct URLs and unrelated links or query strings', async () => {
+  const {verifyProductNavigationMarkup} = await import('./deployment.mjs')
+  const paths = ['/products/custom-flags/example/']
+  assert.doesNotThrow(()=>verifyProductNavigationMarkup('<a href="/fr/products/custom-flags/example/?variant=ES-1">Example</a><a href="/contact">Quote</a>', '/products/', paths))
+  assert.throws(()=>verifyProductNavigationMarkup('<a class="card__link" href="/fr/products/custom-flags/example">Example</a>', '/products/', paths), /Internal product link/)
+})
 test('release validation detects a stale PDP even if deployment.json is current, old branding and duplicate detail sections', async () => {
   const {verifyProductReleaseMarkup} = await import('./deployment.mjs')
   assert.doesNotThrow(() => verifyProductReleaseMarkup(releasedPdp+'<script>"Coral confirms final compatibility before quotation."</script>', '/products/new/', productRelease))
@@ -246,12 +293,16 @@ test('build verification requires every intended product, including newly publis
     const a = '/products/new-example/'
     const b = '/products/parts-accessories/tools/new-anchor-kit/'
     for (const path of [a,b]) await mkdir(join(root,path), {recursive:true})
-    await writeFile(join(root,a,'index.html'), releasedPdp)
+    await writeFile(join(root,a,'index.html'), seoPdp(a))
     await assert.rejects(verifyProductArtifact({paths:[a,b],release:productRelease,root}), /missing from build/)
     await writeFile(join(root,b,'index.html'), '<section data-parts-product-detail>Old</section>')
     await assert.rejects(verifyProductArtifact({paths:[a,b],release:productRelease,root}), /standard RFQ/)
-    await writeFile(join(root,b,'index.html'), releasedPdp)
+    await writeFile(join(root,b,'index.html'), seoPdp(b))
+    await writeFile(join(root,'sitemap-index.xml'), '<loc>https://easyshowtech.com/sitemap-0.xml</loc>')
+    await writeFile(join(root,'sitemap-0.xml'), '<loc>https://easyshowtech.com'+a+'</loc><loc>https://easyshowtech.com'+b+'</loc>')
     assert.equal(await verifyProductArtifact({paths:[a,b],release:productRelease,root}), 2)
+    await writeFile(join(root,'sitemap-0.xml'), '<loc>https://easyshowtech.com'+a.slice(0,-1)+'</loc><loc>https://easyshowtech.com'+b+'</loc>')
+    await assert.rejects(verifyProductArtifact({paths:[a,b],release:productRelease,root}), /redirecting product URL/)
     await assert.rejects(verifyProductArtifact({paths:[a],release:productRelease,root}), /changed during build/)
   } finally { await rm(root,{recursive:true,force:true}) }
 })
@@ -263,12 +314,12 @@ test('release checks every published product in all supported locales, not only 
   const origin = new URL('https://easyshowtech.com')
   const fetchFn = async url => {
     visited.push(url.pathname)
-    return {status:200,text: async () => releasedPdp}
+    return {status:200,text: async () => seoPdp(url.pathname)}
   }
   assert.equal(await verifyProductPages({origin,paths,release:productRelease,fetchFn}),15)
   assert.deepEqual(visited.sort(), paths.flatMap(path=>['','/es','/fr','/de','/it'].map(prefix=>prefix+path)).sort())
   await assert.rejects(verifyProductPages({origin,paths,release:productRelease,fetchFn:async url=>({
-    status:200,text: async()=>url.pathname==='/it/products/parts-accessories/tools/anchor/'?releasedPdp.replace('data-product-release','data-other'):releasedPdp,
+    status:200,text: async()=>url.pathname==='/it/products/parts-accessories/tools/anchor/'?seoPdp(url.pathname).replace('data-product-release','data-other'):seoPdp(url.pathname),
   })}), /stale or missing release identity/)
 })
 
