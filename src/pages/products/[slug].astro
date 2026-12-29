@@ -21,10 +21,10 @@ import { taxonomyQuery } from '../../sanity/queries/taxonomy'
 import { productCategoryBySlugQuery, productCategoryPathsQuery } from '../../sanity/queries/productCategories'
 import { getRawSiteSettings } from '../../sanity/settings'
 import type { ProductBySlugQueryResult, TaxonomyQueryResult } from '../../sanity/sanity.types'
-import {fetchLocalized, localizedPath, resolveLocale} from '../../i18n/config'
+import {fetchLocalized, resolveLocale} from '../../i18n/config'
 import {siteSettings} from '../../config/site'
 import { urlFor } from '../../sanity/image'
-import { productDetailPath } from '../../lib/productRoutes'
+import { productDetailPath, productCanonicalUrl } from '../../lib/productRoutes'
 import type { ProductData } from '../../sanity/content'
 import type {Locale} from '../../i18n/config'
 
@@ -128,15 +128,14 @@ const metaTitle = validCategory
 const metaDescription = validCategory?.seo?.metaDescription || product?.seo?.metaDescription || product?.summary || undefined
 const ogAsset = product?.seo?.ogImage?.asset ?? product?.ogImage?.asset ?? product?.mainImage?.asset
 const productOgImage = ogAsset ? urlFor(ogAsset as never).width(1200).height(630).fit('crop').auto('format').url() : undefined
-const categoryCanonical = product?.productCategorySlug
-  ? new URL(localizedPath(productDetailPath({slug: product.slug, productType: product.productType, productCategorySlug: product.productCategorySlug}), locale), Astro.site ?? Astro.url).toString()
-  : undefined
+const productPath = product ? productDetailPath(product) : undefined
+const canonical = product ? productCanonicalUrl(product, locale, Astro.site ?? Astro.url, product.seo?.canonicalUrl) : undefined
 ---
 
 {validCategory ? (
   <ProductCategoryLanding category={validCategory} locale={locale} expectedType="customDisplay" />
 ) : product ? (
-  <BaseLayout locale={locale} title={product.seo?.metaTitle || product.metaTitle || metaTitle} description={product.seo?.metaDescription || product.metaDescription || metaDescription} ogImage={productOgImage} ogTitle={product.seo?.ogTitle || undefined} ogDescription={product.seo?.ogDescription || undefined} canonicalUrl={product.seo?.canonicalUrl || categoryCanonical} noIndex={product.seo?.noIndex || false}>
+  <BaseLayout locale={locale} title={product.seo?.metaTitle || product.metaTitle || metaTitle} description={product.seo?.metaDescription || product.metaDescription || metaDescription} ogImage={productOgImage} ogTitle={product.seo?.ogTitle || undefined} ogDescription={product.seo?.ogDescription || undefined} canonicalUrl={canonical} productPath={productPath} noIndex={product.seo?.noIndex || false}>
     <ProductHeader product={product} settings={settings} locale={locale} />
     <AtAGlance product={product} specs={overview} locale={locale} />
     {locale === 'en' && (product._id === 'product.es-pwf-001' || product._id === 'product.es-pwf-002') && <PopUpFrameGridGuide />}
@@ -147,6 +146,6 @@ const categoryCanonical = product?.productCategorySlug
     <ProductRelationships product={product} locale={locale} />
     <RelatedProducts items={product.related} locale={locale} />
     <QuoteBand settings={settings} locale={locale} />
-    <ProductJsonLd product={product} price={price} canonicalUrl={product.seo?.canonicalUrl || categoryCanonical} />
+    <ProductJsonLd product={product} price={price} canonicalUrl={canonical} />
   </BaseLayout>
 ) : null}

@@ -36,10 +36,10 @@ import ShippingPage from "../shipping.astro";
 import ThankYouPage from "../thank-you.astro";
 import ConfigurationPage from "../configurations/[id].astro";
 import NotFoundPage from "../404.astro";
-import {fetchLocalized, isLocale, localizedPath, type Locale} from "../../i18n/config";
+import {fetchLocalized, isLocale, type Locale} from "../../i18n/config";
 import {productRouteBySlugQuery} from "../../sanity/queries/products";
 import {productCategoryBySlugQuery} from "../../sanity/queries/productCategories";
-import {productDetailPath} from "../../lib/productRoutes";
+import {productPagePath} from "../../lib/productRoutes";
 
 const rawLocale = Astro.params.locale;
 const locale: Locale = isLocale(rawLocale) && rawLocale !== "en"
@@ -95,8 +95,8 @@ if (found) {
   else if (segments[0] === "products" && segments.length === 2) {
     const routeProduct = await fetchLocalized<{slug: string | null; productType: string | null; categorySlug: string | null} | null>(productRouteBySlugQuery, {slug: segments[1]}, locale)
     if (routeProduct?.slug && routeProduct.productType && routeProduct.categorySlug) {
-      const destination = localizedPath(productDetailPath(routeProduct), locale)
-      if (destination !== Astro.url.pathname.replace(/\/$/, "")) {
+      const destination = productPagePath(routeProduct, locale)
+      if (destination.replace(/\/$/, "") !== Astro.url.pathname.replace(/\/$/, "")) {
         return Astro.redirect(`${destination}${Astro.url.search}`, 301);
       }
     }

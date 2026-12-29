@@ -1,7 +1,7 @@
 ---
 import { localizedPath, type Locale } from '../../i18n/config'
 import { ui } from '../../i18n/ui'
-import { productCategoryPath, productDetailPath } from '../../lib/productRoutes'
+import { productCategoryPath, productPagePath } from '../../lib/productRoutes'
 
 interface Props { product: any; locale?: Locale }
 const { product, locale = 'en' } = Astro.props as Props
@@ -19,7 +19,7 @@ const displayCategory = product.productCategory?.relatedCategories?.find((entry:
       <p>Pair this hardware with a configured display product.</p>
       <ul>
         {displayCategory && <li><a href={localizedPath(productCategoryPath(displayCategory), locale)}>Explore {displayCategory.title} →</a></li>}
-        {displays.map((entry: any) => <li><a href={localizedPath(productDetailPath(entry), locale)}>{entry.title} →</a></li>)}
+        {displays.map((entry: any) => <li><a href={productPagePath(entry, locale)}>{entry.title} →</a></li>)}
       </ul>
     </div>
   </section>

@@ -8,7 +8,7 @@ import {productLeadTimeForDisplay} from '../../lib/productPresentation'
 import {localizedPath, type Locale} from '../../i18n/config'
 import {localizeCountDuration, staticUi} from '../../i18n/static'
 import {ui} from '../../i18n/ui'
-import { productCategoryPath, productDetailPath } from '../../lib/productRoutes'
+import { productCategoryPath, productDetailPath, cataloguePagePath } from '../../lib/productRoutes'
 
 interface Props {
   product: ProductData
@@ -117,7 +117,7 @@ const breadcrumbJsonLd = {
     '@type': 'ListItem',
     position: index + 1,
     name: item.name,
-    item: new URL(localizedPath(item.path, locale), Astro.site ?? Astro.url).toString(),
+    item: new URL(cataloguePagePath(item.path, locale), Astro.site ?? Astro.url).toString(),
   })),
 }
 ---
@@ -129,7 +129,7 @@ const breadcrumbJsonLd = {
         {index > 0 && <span aria-hidden="true">/</span>}
         {index === breadcrumbs.length - 1
           ? <span>{item.name}</span>
-          : <a href={localizedPath(item.path, locale)}>{item.name}</a>}
+          : <a href={cataloguePagePath(item.path, locale)}>{item.name}</a>}
       </>)}
     </nav>
 

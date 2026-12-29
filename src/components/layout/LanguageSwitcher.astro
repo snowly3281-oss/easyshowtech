@@ -1,5 +1,6 @@
 ---
 import LanguageFlag from "./LanguageFlag.astro";
+import {cataloguePagePath} from "../../lib/productRoutes";
 import {resolveLocale} from "../../i18n/config";
 import {staticUi} from "../../i18n/static";
 
@@ -36,7 +37,8 @@ function localeHref(locale: Locale) {
         ? `/${locale}`
         : `/${locale}${contentPath}`;
 
-  return `${pathname}${Astro.url.search}${Astro.url.hash}`;
+  const publicPath = (contentPath === "/products" || contentPath.startsWith("/products/")) ? cataloguePagePath(contentPath, locale) : pathname;
+  return `${publicPath}${Astro.url.search}${Astro.url.hash}`;
 }
 ---
 

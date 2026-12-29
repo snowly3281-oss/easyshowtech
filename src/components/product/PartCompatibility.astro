@@ -1,8 +1,8 @@
 ---
 import type {ProductData} from '../../sanity/content'
-import {localizedPath, type Locale} from '../../i18n/config'
+import {type Locale} from '../../i18n/config'
 import {staticUi} from '../../i18n/static'
-import {productDetailPath} from '../../lib/productRoutes'
+import {productPagePath} from '../../lib/productRoutes'
 
 interface Props {
   product: ProductData
@@ -27,7 +27,7 @@ const compatibleProducts = (product.relatedHardware ?? []).filter((entry) => ent
         <ul>
           {compatibleProducts.map((entry) => (
             <li>
-              <a href={localizedPath(productDetailPath(entry), locale)}>
+              <a href={productPagePath(entry, locale)}>
                 {entry.title}{entry.sku && <span class="nums"> · {entry.sku}</span>}
               </a>
             </li>
